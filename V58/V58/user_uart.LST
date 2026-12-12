@@ -1,0 +1,620 @@
+C51 COMPILER V9.60.7.0   USER_UART                                                         11/18/2026 15:43:30 PAGE 1   
+
+
+C51 COMPILER V9.60.7.0, COMPILATION OF MODULE USER_UART
+OBJECT MODULE PLACED IN user_uart.OBJ
+COMPILER INVOKED BY: D:\Keil_v5\C51\BIN\C51.EXE user_uart.c OPTIMIZE(5,SPEED) BROWSE DEBUG OBJECTEXTEND TABS(2)
+
+line level    source
+
+   1          #include "user_config.h"
+   2          
+   3          unsigned char xdata G_RecvBuffer[RECV_BUFFER_LENGTH],G_BufferCount,G_RecFlag,Rx_Data_Buf[RECV_BUFFER_LENGT
+             -H],Tx_Data_Buf[RECV_BUFFER_LENGTH];
+   4          unsigned char xdata rx_timer,G_RxCount;
+   5          unsigned char xdata RX_Flag=0;
+   6          unsigned int xdata crc_check;
+   7          unsigned int xdata data_len;
+   8          
+   9          unsigned int xdata  RX_0X8001_ADDR_BUF[10];
+  10          
+  11          unsigned char code T_Xor_Crc_Hi[] = 
+  12          {
+  13            0x00, 0xC1, 0x81, 0x40, 0x01, 0xC0, 0x80, 0x41, 0x01, 0xC0, 0x80, 0x41,
+  14            0x00, 0xC1, 0x81, 0x40, 0x01, 0xC0, 0x80, 0x41, 0x00, 0xC1, 0x81, 0x40,
+  15            0x00, 0xC1, 0x81, 0x40, 0x01, 0xC0, 0x80, 0x41, 0x01, 0xC0, 0x80, 0x41,
+  16            0x00, 0xC1, 0x81, 0x40, 0x00, 0xC1, 0x81, 0x40, 0x01, 0xC0, 0x80, 0x41,
+  17            0x00, 0xC1, 0x81, 0x40, 0x01, 0xC0, 0x80, 0x41, 0x01, 0xC0, 0x80, 0x41,
+  18            0x00, 0xC1, 0x81, 0x40, 0x01, 0xC0, 0x80, 0x41, 0x00, 0xC1, 0x81, 0x40,
+  19            0x00, 0xC1, 0x81, 0x40, 0x01, 0xC0, 0x80, 0x41, 0x00, 0xC1, 0x81, 0x40,
+  20            0x01, 0xC0, 0x80, 0x41, 0x01, 0xC0, 0x80, 0x41, 0x00, 0xC1, 0x81, 0x40,
+  21            0x00, 0xC1, 0x81, 0x40, 0x01, 0xC0, 0x80, 0x41, 0x01, 0xC0, 0x80, 0x41,
+  22            0x00, 0xC1, 0x81, 0x40, 0x01, 0xC0, 0x80, 0x41, 0x00, 0xC1, 0x81, 0x40,
+  23            0x00, 0xC1, 0x81, 0x40, 0x01, 0xC0, 0x80, 0x41, 0x01, 0xC0, 0x80, 0x41,
+  24            0x00, 0xC1, 0x81, 0x40, 0x00, 0xC1, 0x81, 0x40, 0x01, 0xC0, 0x80, 0x41,
+  25            0x00, 0xC1, 0x81, 0x40, 0x01, 0xC0, 0x80, 0x41, 0x01, 0xC0, 0x80, 0x41,
+  26            0x00, 0xC1, 0x81, 0x40, 0x00, 0xC1, 0x81, 0x40, 0x01, 0xC0, 0x80, 0x41,
+  27            0x01, 0xC0, 0x80, 0x41, 0x00, 0xC1, 0x81, 0x40, 0x01, 0xC0, 0x80, 0x41,
+  28            0x00, 0xC1, 0x81, 0x40, 0x00, 0xC1, 0x81, 0x40, 0x01, 0xC0, 0x80, 0x41,
+  29            0x00, 0xC1, 0x81, 0x40, 0x01, 0xC0, 0x80, 0x41, 0x01, 0xC0, 0x80, 0x41,
+  30            0x00, 0xC1, 0x81, 0x40, 0x01, 0xC0, 0x80, 0x41, 0x00, 0xC1, 0x81, 0x40,
+  31            0x00, 0xC1, 0x81, 0x40, 0x01, 0xC0, 0x80, 0x41, 0x01, 0xC0, 0x80, 0x41,
+  32            0x00, 0xC1, 0x81, 0x40, 0x00, 0xC1, 0x81, 0x40, 0x01, 0xC0, 0x80, 0x41,
+  33            0x00, 0xC1, 0x81, 0x40, 0x01, 0xC0, 0x80, 0x41, 0x01, 0xC0, 0x80, 0x41,
+  34            0x00, 0xC1, 0x81, 0x40
+  35          };
+  36          unsigned char code T_Xor_Crc_Lo[] = 
+  37          {
+  38            0x00, 0xC0, 0xC1, 0x01, 0xC3, 0x03, 0x02, 0xC2, 0xC6, 0x06, 0x07, 0xC7,
+  39            0x05, 0xC5, 0xC4, 0x04, 0xCC, 0x0C, 0x0D, 0xCD, 0x0F, 0xCF, 0xCE, 0x0E,
+  40            0x0A, 0xCA, 0xCB, 0x0B, 0xC9, 0x09, 0x08, 0xC8, 0xD8, 0x18, 0x19, 0xD9,
+  41            0x1B, 0xDB, 0xDA, 0x1A, 0x1E, 0xDE, 0xDF, 0x1F, 0xDD, 0x1D, 0x1C, 0xDC,
+  42            0x14, 0xD4, 0xD5, 0x15, 0xD7, 0x17, 0x16, 0xD6, 0xD2, 0x12, 0x13, 0xD3,
+  43            0x11, 0xD1, 0xD0, 0x10, 0xF0, 0x30, 0x31, 0xF1, 0x33, 0xF3, 0xF2, 0x32,
+  44            0x36, 0xF6, 0xF7, 0x37, 0xF5, 0x35, 0x34, 0xF4, 0x3C, 0xFC, 0xFD, 0x3D,
+  45            0xFF, 0x3F, 0x3E, 0xFE, 0xFA, 0x3A, 0x3B, 0xFB, 0x39, 0xF9, 0xF8, 0x38,
+  46            0x28, 0xE8, 0xE9, 0x29, 0xEB, 0x2B, 0x2A, 0xEA, 0xEE, 0x2E, 0x2F, 0xEF,
+  47            0x2D, 0xED, 0xEC, 0x2C, 0xE4, 0x24, 0x25, 0xE5, 0x27, 0xE7, 0xE6, 0x26,
+  48            0x22, 0xE2, 0xE3, 0x23, 0xE1, 0x21, 0x20, 0xE0, 0xA0, 0x60, 0x61, 0xA1,
+  49            0x63, 0xA3, 0xA2, 0x62, 0x66, 0xA6, 0xA7, 0x67, 0xA5, 0x65, 0x64, 0xA4,
+  50            0x6C, 0xAC, 0xAD, 0x6D, 0xAF, 0x6F, 0x6E, 0xAE, 0xAA, 0x6A, 0x6B, 0xAB,
+  51            0x69, 0xA9, 0xA8, 0x68, 0x78, 0xB8, 0xB9, 0x79, 0xBB, 0x7B, 0x7A, 0xBA,
+  52            0xBE, 0x7E, 0x7F, 0xBF, 0x7D, 0xBD, 0xBC, 0x7C, 0xB4, 0x74, 0x75, 0xB5,
+  53            0x77, 0xB7, 0xB6, 0x76, 0x72, 0xB2, 0xB3, 0x73, 0xB1, 0x71, 0x70, 0xB0,
+  54            0x50, 0x90, 0x91, 0x51, 0x93, 0x53, 0x52, 0x92, 0x96, 0x56, 0x57, 0x97,
+C51 COMPILER V9.60.7.0   USER_UART                                                         11/18/2026 15:43:30 PAGE 2   
+
+  55            0x55, 0x95, 0x94, 0x54, 0x9C, 0x5C, 0x5D, 0x9D, 0x5F, 0x9F, 0x9E, 0x5E,
+  56            0x5A, 0x9A, 0x9B, 0x5B, 0x99, 0x59, 0x58, 0x98, 0x88, 0x48, 0x49, 0x89,
+  57            0x4B, 0x8B, 0x8A, 0x4A, 0x4E, 0x8E, 0x8F, 0x4F, 0x8D, 0x4D, 0x4C, 0x8C,
+  58            0x44, 0x84, 0x85, 0x45, 0x87, 0x47, 0x46, 0x86, 0x82, 0x42, 0x43, 0x83,
+  59            0x41, 0x81, 0x80, 0x40
+  60          };
+  61          /*********************************************************************************************
+  62          * Function Name: Uart_PutRecBuf
+  63          * Description  : 接收数据处理                     
+  64          * Arguments    : rec_data需要缓存的数据   
+  65          * Return Value : None
+  66          **********************************************************************************************/
+  67          void Uart_PutRecBuf(unsigned char rec_data)
+  68          {
+  69   1        if((G_RecFlag==0)||(G_BufferCount>=RECV_BUFFER_LENGTH))
+  70   1        {
+  71   2          G_RecFlag = 1;
+  72   2          G_BufferCount = 0;
+  73   2        }
+  74   1        
+  75   1        G_RecvBuffer[G_BufferCount] = rec_data;     // 将数据存缓存   
+  76   1        G_BufferCount++;
+  77   1        rx_timer = 0;
+  78   1      }
+  79          
+  80          
+  81          /*********************************************************************************************************
+             -**************
+  82          * Function Name: Modbus_CRC16_Cal
+  83          * Description  : ModbusCRC-16校验计算         
+  84          * Arguments    : *frame_head通讯数据的首地址，frame_len帧长度   
+  85          * Return Value : uint16_t-返回CRC校验结果    
+  86          **********************************************************************************************************
+             -*************/
+  87          unsigned int Modbus_CRC16_Cal(unsigned char *frame_head, unsigned char frame_len)
+  88          {
+  89   1        
+  90   1        unsigned char crc_hi_temp = 0xFF;
+  91   1        unsigned char crc_lo_temp = 0xFF;
+  92   1        unsigned char index;
+  93   1        unsigned int crc_result_temp;
+  94   1        
+  95   1        while (frame_len--)
+  96   1        {
+  97   2          index = crc_lo_temp ^ *(frame_head++);
+  98   2          crc_lo_temp = (unsigned char)( crc_hi_temp ^ T_Xor_Crc_Hi[index] );
+  99   2          crc_hi_temp = T_Xor_Crc_Lo[index];
+ 100   2        }
+ 101   1        
+ 102   1        crc_result_temp = (unsigned int)crc_hi_temp;
+ 103   1        crc_result_temp <<= 8;
+ 104   1        crc_result_temp |= (unsigned int)crc_lo_temp;
+ 105   1        return crc_result_temp;
+ 106   1      }
+ 107          /*********************************************************************************************
+ 108          
+ 109          **********************************************************************************************/
+ 110          void Uart_RX_Func(void)
+ 111          {
+ 112   1        static unsigned int error_count=0;
+ 113   1        unsigned char i;
+ 114   1        
+C51 COMPILER V9.60.7.0   USER_UART                                                         11/18/2026 15:43:30 PAGE 3   
+
+ 115   1          if(error_count<10000)error_count++;
+ 116   1        if((error_count>9000)||(Error_Query_flag&&(error_count>1000)))         //通讯异常45S
+ 117   1        {
+ 118   2          if((on_off_flag)||(Error_Query_flag&&(error_count>1000)))
+ 119   2          {
+ 120   3            if(Eeror_Class<0x24)                      //大于0x24才报异常//
+ 121   3            {
+ 122   4              Eeror_Class = 0x24;
+ 123   4              Eeror_Code = 0x94;
+ 124   4            }
+ 125   3          }
+ 126   2          else 
+ 127   2          {
+ 128   3            if((Eeror_Code==0x94)&&(RX_0X8001_ADDR_BUF[1]!=0x94))
+ 129   3            {
+ 130   4              Eeror_Class = 0x00;
+ 131   4              Eeror_Code = 0x00;
+ 132   4            }
+ 133   3          }
+ 134   2          
+ 135   2        }
+ 136   1        else 
+ 137   1        {
+ 138   2          if((Eeror_Code==0x94)&&(RX_0X8001_ADDR_BUF[1]!=0x94))
+ 139   2          {
+ 140   3            Eeror_Class = 0x00;
+ 141   3            Eeror_Code = 0x00;
+ 142   3          }
+ 143   2        }
+ 144   1        
+ 145   1        if(G_RecFlag)
+ 146   1        {
+ 147   2          rx_timer++;
+ 148   2          
+ 149   2          
+ 150   2          if(rx_timer>=3)
+ 151   2          {
+ 152   3            G_RecFlag = 0;
+ 153   3            G_RxCount = G_BufferCount;
+ 154   3            for(i=0;i<G_BufferCount;i++)Rx_Data_Buf[i] = G_RecvBuffer[i];
+ 155   3            
+ 156   3            if(factory_mode_flag)   //工厂模式//
+ 157   3            {
+ 158   4                factory_mode_message = Rx_Data_Buf[0];
+ 159   4            }
+ 160   3            /******************************************************************/
+ 161   3          
+ 162   3            if(G_RxCount<4)return;
+ 163   3            
+ 164   3            if (Uart_RecCmdCheck())     //校验//
+ 165   3            {
+ 166   4              RX_Flag = 1;
+ 167   4              error_count = 0;
+ 168   4              if (Rx_Data_Buf[1]==0x03) 
+ 169   4              {
+ 170   5                if(G_RxCount==25)
+ 171   5                {
+ 172   6                  R__Cmd_0x03_Rec();
+ 173   6                }
+ 174   5              }
+ 175   4            }
+ 176   3          }
+C51 COMPILER V9.60.7.0   USER_UART                                                         11/18/2026 15:43:30 PAGE 4   
+
+ 177   2        }
+ 178   1      }
+ 179          /*********************************************************************************************
+ 180          
+ 181          **********************************************************************************************/
+ 182          void R__Cmd_0x03_Rec(void)
+ 183          {
+ 184   1        RX_0X8001_ADDR_BUF[0] = Rx_Data_Buf[3];
+ 185   1        RX_0X8001_ADDR_BUF[0] = RX_0X8001_ADDR_BUF[0]<<8;
+ 186   1        RX_0X8001_ADDR_BUF[0] |= Rx_Data_Buf[4];
+ 187   1        Eeror_Class = RX_0X8001_ADDR_BUF[0];
+ 188   1        
+ 189   1        RX_0X8001_ADDR_BUF[1] = Rx_Data_Buf[5];
+ 190   1        RX_0X8001_ADDR_BUF[1] = RX_0X8001_ADDR_BUF[1]<<8;
+ 191   1        RX_0X8001_ADDR_BUF[1] |= Rx_Data_Buf[6];
+ 192   1      
+ 193   1        if(Error_Query_flag)
+ 194   1        {
+ 195   2          if(Rx_Data_Buf[6]==0xff)
+ 196   2          {
+ 197   3            Eeror_Code = 0;
+ 198   3          }
+ 199   2          else 
+ 200   2          {
+ 201   3            Eeror_Code = Rx_Data_Buf[6];
+ 202   3          }
+ 203   2        }
+ 204   1        else if((on_off_flag)||(Dry_Mode_Flag))
+ 205   1        {
+ 206   2          if(Eeror_Class>=0x20)                      //大于0x20才报异常//
+ 207   2          {
+ 208   3            if(Eeror_Code==0x00)
+ 209   3            {
+ 210   4              if(RX_0X8001_ADDR_BUF[1]!=0x11)
+ 211   4              {
+ 212   5                 buzz_enable_flag = 1;
+ 213   5                 buzz_type = BUZZ_TYPE_5;
+ 214   5              }
+ 215   4            }
+ 216   3            Eeror_Code = RX_0X8001_ADDR_BUF[1];
+ 217   3            timer_off_data = 0;
+ 218   3          }
+ 219   2        }
+ 220   1        else 
+ 221   1        {
+ 222   2          Eeror_Code = 0x00;
+ 223   2        }
+ 224   1        
+ 225   1        RX_0X8001_ADDR_BUF[2] = Rx_Data_Buf[7];
+ 226   1        RX_0X8001_ADDR_BUF[2] = RX_0X8001_ADDR_BUF[2]<<8;
+ 227   1        RX_0X8001_ADDR_BUF[2] |= Rx_Data_Buf[8];
+ 228   1        
+ 229   1        RX_0X8001_ADDR_BUF[3] = Rx_Data_Buf[9];
+ 230   1        RX_0X8001_ADDR_BUF[3] = RX_0X8001_ADDR_BUF[3]<<8;
+ 231   1        RX_0X8001_ADDR_BUF[3] |= Rx_Data_Buf[10];
+ 232   1        
+ 233   1        RX_0X8001_ADDR_BUF[4] = Rx_Data_Buf[11];
+ 234   1        RX_0X8001_ADDR_BUF[4] = RX_0X8001_ADDR_BUF[4]<<8;
+ 235   1        RX_0X8001_ADDR_BUF[4] |= Rx_Data_Buf[12];
+ 236   1        
+ 237   1        RX_0X8001_ADDR_BUF[5] = Rx_Data_Buf[13];
+ 238   1        RX_0X8001_ADDR_BUF[5] = RX_0X8001_ADDR_BUF[5]<<8;
+C51 COMPILER V9.60.7.0   USER_UART                                                         11/18/2026 15:43:30 PAGE 5   
+
+ 239   1        RX_0X8001_ADDR_BUF[5] |= Rx_Data_Buf[14];
+ 240   1        
+ 241   1        RX_0X8001_ADDR_BUF[6] = Rx_Data_Buf[15];
+ 242   1        RX_0X8001_ADDR_BUF[6] = RX_0X8001_ADDR_BUF[6]<<8;
+ 243   1        RX_0X8001_ADDR_BUF[6] |= Rx_Data_Buf[16];
+ 244   1        
+ 245   1        RX_0X8001_ADDR_BUF[7] = Rx_Data_Buf[17];
+ 246   1        RX_0X8001_ADDR_BUF[7] = RX_0X8001_ADDR_BUF[7]<<8;
+ 247   1        RX_0X8001_ADDR_BUF[7] |= Rx_Data_Buf[18];
+ 248   1        if(RX_0X8001_ADDR_BUF[7]==0x01)
+ 249   1        {
+ 250   2          if((Write_Flag)&&(client_test_mode==0)&&client_test_mode_in_flag)
+ 251   2          {
+ 252   3            client_test_mode = 1;
+ 253   3            client_test_mode_in_flag = 0;
+ 254   3            client_test_key_value = 100;
+ 255   3            client_test_disp_value = 0;
+ 256   3            client_test_key_flag = 0;
+ 257   3            odd_even_flag = 0;
+ 258   3            buzz_enable_flag = 1;
+ 259   3            buzz_type = BUZZ_TYPE_2;
+ 260   3            client_test_disp_buf[1] = 1;
+ 261   3            client_test_disp_buf[2] = 3;
+ 262   3            client_test_disp_buf[3] = 4;
+ 263   3            client_test_disp_buf[4] = 4;
+ 264   3            client_test_disp_buf[5] = 2;
+ 265   3            client_test_disp_buf[6] = 7;
+ 266   3            client_test_disp_buf[7] = 7;
+ 267   3            client_test_disp_buf[8] = 3;
+ 268   3          }
+ 269   2        }
+ 270   1        else 
+ 271   1        {
+ 272   2          if(client_test_mode)
+ 273   2          {
+ 274   3            client_test_mode = 0;
+ 275   3      //      client_test_key_value = 100;
+ 276   3      //      client_test_disp_value = 0;
+ 277   3      //      client_test_key_flag = 0;
+ 278   3      //      odd_even_flag = 0;
+ 279   3            buzz_enable_flag = 1;
+ 280   3            buzz_type = BUZZ_TYPE_2;
+ 281   3          }
+ 282   2        }
+ 283   1        
+ 284   1        RX_0X8001_ADDR_BUF[8] = Rx_Data_Buf[19];
+ 285   1        RX_0X8001_ADDR_BUF[8] = RX_0X8001_ADDR_BUF[8]<<8;
+ 286   1        RX_0X8001_ADDR_BUF[8] |= Rx_Data_Buf[20];
+ 287   1        
+ 288   1        
+ 289   1        
+ 290   1        if(Write_Flag)
+ 291   1        {
+ 292   2          RX_0X8001_ADDR_BUF[9] = Rx_Data_Buf[21];
+ 293   2          RX_0X8001_ADDR_BUF[9] = RX_0X8001_ADDR_BUF[9]<<8;
+ 294   2          RX_0X8001_ADDR_BUF[9] |= Rx_Data_Buf[22];
+ 295   2          if(RX_0X8001_ADDR_BUF[9]==0)Dry_Mode_Flag = 0;
+ 296   2        }
+ 297   1        
+ 298   1      }
+ 299          /*********************************************************************************************
+ 300          * Function Name: Uart_RecCmdCheck          
+C51 COMPILER V9.60.7.0   USER_UART                                                         11/18/2026 15:43:30 PAGE 6   
+
+ 301          * Description  : 判断是否接收到完整的一帧指令                             
+ 302          * Arguments    : None
+ 303          * Return Value : 0:未接收到完整的指令；1:接收到完整的指令   
+ 304          **********************************************************************************************/
+ 305          unsigned char Uart_RecCmdCheck(void)
+ 306          {
+ 307   1      unsigned int int_temp;
+ 308   1      unsigned char temp_low_byte,temp_high_byte;
+ 309   1        
+ 310   1        // RS485地址匹配，0x00为广播地址        
+ 311   1        if (Rx_Data_Buf[0] != 0x01)
+ 312   1        {
+ 313   2          return 0;
+ 314   2        }
+ 315   1      
+ 316   1      
+ 317   1        // RS485 CRC校验    
+ 318   1        int_temp = Modbus_CRC16_Cal(Rx_Data_Buf, G_RxCount-2);
+ 319   1        temp_low_byte = int_temp&0x00ff;
+ 320   1        temp_high_byte = (int_temp>>8)&0x00ff;
+ 321   1        if ((temp_low_byte != Rx_Data_Buf[G_RxCount-2])
+ 322   1          || (temp_high_byte != Rx_Data_Buf[G_RxCount-1]))
+ 323   1        {
+ 324   2          return 0;
+ 325   2        }
+ 326   1      
+ 327   1        // 指令类型判定    
+ 328   1        if ((Rx_Data_Buf[1]!=0x03) 
+ 329   1          && (Rx_Data_Buf[1]!=0x06) 
+ 330   1          && (Rx_Data_Buf[1]!=0x10))
+ 331   1        {
+ 332   2          return 0;
+ 333   2        }
+ 334   1        
+ 335   1        return 1;
+ 336   1      }
+ 337          /*********************************************************************************************
+ 338          
+ 339          **********************************************************************************************/
+ 340          void Uart_TX_Data_Func(void)
+ 341          {
+ 342   1        static bit turn_flag=0;
+ 343   1        static unsigned int time_count=0;
+ 344   1        unsigned char i;
+ 345   1        
+ 346   1        time_count++;
+ 347   1      
+ 348   1        if(factory_mode_flag&&(time_count>=20))   //工厂模式//
+ 349   1            {
+ 350   2              time_count = 0;
+ 351   2              RS485_CONTROL_IO_HI;
+ 352   2              delay_us(1000);
+ 353   2                Tx_Data_Buf[0] = 0x55;
+ 354   2              R_UART0_Send(Tx_Data_Buf,1);
+ 355   2              return;
+ 356   2            }
+ 357   1        if(RX_Flag||(time_count>=400))
+ 358   1        {
+ 359   2      
+ 360   2          time_count = 0;
+ 361   2          for(i=0;i<RECV_BUFFER_LENGTH;i++)
+ 362   2          {
+C51 COMPILER V9.60.7.0   USER_UART                                                         11/18/2026 15:43:30 PAGE 7   
+
+ 363   3            Tx_Data_Buf[i] = 0;
+ 364   3          }
+ 365   2          if(RX_Flag)
+ 366   2          {
+ 367   3            RX_Flag = 0;
+ 368   3            if(turn_flag)turn_flag = 0;
+ 369   3            else turn_flag = 1;
+ 370   3          }
+ 371   2          
+ 372   2          if(turn_flag)
+ 373   2          {
+ 374   3            RS485_CONTROL_IO_HI;
+ 375   3            delay_us(1000);
+ 376   3            R_UART2_Cmd_0x10_Send();
+ 377   3          }
+ 378   2          else 
+ 379   2          {
+ 380   3            RS485_CONTROL_IO_HI;
+ 381   3            delay_us(1000);
+ 382   3            R_UART2_Cmd_0x03_Send();
+ 383   3          }
+ 384   2        }   
+ 385   1      
+ 386   1      
+ 387   1      }
+ 388          /*********************************************************************************************
+ 389            读多个寄存器指令
+ 390          **********************************************************************************************/
+ 391          void R_UART2_Cmd_0x03_Send(void)
+ 392          {
+ 393   1        Tx_Data_Buf[0] = 0x01;    //控制器地址//
+ 394   1        Tx_Data_Buf[1] = 0x03;     //功能码//
+ 395   1        
+ 396   1        Tx_Data_Buf[2] = 0x80;    //寄存器地址高位//
+ 397   1        Tx_Data_Buf[3] = 0x01;    //寄存器地址低位//
+ 398   1      
+ 399   1        Tx_Data_Buf[4] = 0x00;    //数据长度高位//  
+ 400   1        Tx_Data_Buf[5] = 0x0A;    //数据长度低位//
+ 401   1      
+ 402   1          crc_check = Modbus_CRC16_Cal(Tx_Data_Buf,6);
+ 403   1        
+ 404   1        Tx_Data_Buf[6] = crc_check; 
+ 405   1        Tx_Data_Buf[7] = crc_check>>8; 
+ 406   1        
+ 407   1        R_UART0_Send(Tx_Data_Buf,8);
+ 408   1        RS485_CONTROL_IO_HI;
+ 409   1      }
+ 410          /*********************************************************************************************
+ 411            写多个寄存器指令
+ 412          **********************************************************************************************/
+ 413          void R_UART2_Cmd_0x10_Send(void)
+ 414          {
+ 415   1        Write_Flag = 1;
+ 416   1        
+ 417   1        Tx_Data_Buf[0] = 0x01;    //控制器地址//
+ 418   1        Tx_Data_Buf[1] = 0x10;     //功能码//
+ 419   1      
+ 420   1        Tx_Data_Buf[2] = 0x00;    //寄存器地址高位//  
+ 421   1        Tx_Data_Buf[3] = 0x01;    //寄存器地址低位//
+ 422   1      
+ 423   1        Tx_Data_Buf[4] = 0x00;    //数据长度高位//  
+ 424   1        Tx_Data_Buf[5] = 0x06;    //数据长度低位//
+C51 COMPILER V9.60.7.0   USER_UART                                                         11/18/2026 15:43:30 PAGE 8   
+
+ 425   1      
+ 426   1        Tx_Data_Buf[6] = 12;     //字节数//
+ 427   1        
+ 428   1        Tx_Data_Buf[7] = 0x00;    //高位//
+ 429   1        Tx_Data_Buf[8] = 0x01;    //低位// 5501  机器码
+ 430   1      
+ 431   1            
+ 432   1        if(test_flag)                              //测试模式//
+ 433   1        {
+ 434   2          Tx_Data_Buf[9] = 0x00;    //高位//  5502
+ 435   2          Tx_Data_Buf[10] = 0x01;  //低位//   开关机
+ 436   2          
+ 437   2          Tx_Data_Buf[11] = 0x00;    //高位//  5503
+ 438   2          if(test_mode<=4)Tx_Data_Buf[12] = 1;  //低位//   机组运行模式 室内0 室外1
+ 439   2          
+ 440   2          
+ 441   2          if(test_flag)                              //测试模式////高位//   5504 
+ 442   2          {
+ 443   3            Tx_Data_Buf[13] = test_mode;    //高位//
+ 444   3          }  
+ 445   2          Tx_Data_Buf[14] = 0x03;       //ECO模式下强制发高档//   //低位//  强制发高档
+ 446   2      
+ 447   2          
+ 448   2          
+ 449   2          Tx_Data_Buf[15] = 0x00;    //高位//   5505
+ 450   2          if(test_mode==1)Tx_Data_Buf[16] = 16;
+ 451   2          else if(test_mode==2)Tx_Data_Buf[16] = 16;
+ 452   2          else if(test_mode==3)Tx_Data_Buf[16] = 30;
+ 453   2          else if(test_mode==4)Tx_Data_Buf[16] = 30;
+ 454   2          else if(test_mode==5)Tx_Data_Buf[16] = 16;
+ 455   2          else if(test_mode==6)Tx_Data_Buf[16] = 16;
+ 456   2          else if(test_mode==7)Tx_Data_Buf[16] = 30;
+ 457   2          else if(test_mode==8)Tx_Data_Buf[16] = 30;
+ 458   2          
+ 459   2          
+ 460   2          Tx_Data_Buf[17] = 0x00;    //高位//5506
+ 461   2          if((test_mode==3)||(test_mode==4)||(test_mode==7)||(test_mode==8))
+ 462   2          {
+ 463   3            Tx_Data_Buf[18] |= 0x08;//低位// 5506  制热模式
+ 464   3          }
+ 465   2          else 
+ 466   2          {
+ 467   3            Tx_Data_Buf[18] |= 0x04;//低位// 5506  制冷模式
+ 468   3          }
+ 469   2      
+ 470   2          
+ 471   2          if(eco_flag)Tx_Data_Buf[18] |= 0x80;     //eco
+ 472   2      
+ 473   2          
+ 474   2          
+ 475   2        }
+ 476   1        else
+ 477   1        {
+ 478   2          Tx_Data_Buf[9] = 0x00;    //高位//
+ 479   2          
+ 480   2          
+ 481   2      /************************** 5502 **************************/  
+ 482   2          if((on_off_flag||Dry_Mode_Flag)&&(Eeror_Code==0))Tx_Data_Buf[10] = 0x01;  //低位// 5502  开关机
+ 483   2          
+ 484   2          
+ 485   2          
+ 486   2      /************************** 5503 **************************/      
+C51 COMPILER V9.60.7.0   USER_UART                                                         11/18/2026 15:43:30 PAGE 9   
+
+ 487   2          Tx_Data_Buf[11] = 0x00;    //高位//
+ 488   2          if(Error_Query_flag)
+ 489   2          {
+ 490   3            Tx_Data_Buf[11] |= 0x10;
+ 491   3            Tx_Data_Buf[11] |= Error_Query_Data;
+ 492   3          }
+ 493   2          if(out_in_mode_flag==OUTDOOR_MODE)Tx_Data_Buf[12] = 1;  //低位// 5503  机组运行模式 室内0 室外1
+ 494   2      
+ 495   2      
+ 496   2      
+ 497   2      /************************** 5504 **************************/      
+ 498   2          Tx_Data_Buf[13] = 0x00;    //高位// 5504
+ 499   2          if(eco_flag)Tx_Data_Buf[14] = 0x03;       //ECO模式下强制发高档//
+ 500   2          else Tx_Data_Buf[14] = fan_set[mode_set];  //低位// 5504  风量
+ 501   2          
+ 502   2          
+ 503   2          
+ 504   2      /************************** 5505 **************************/    
+ 505   2          Tx_Data_Buf[15] = 0x00;    //高位// 5505 
+ 506   2          Tx_Data_Buf[16] = temp_set[mode_set];  //低位// 5505  温度
+ 507   2          
+ 508   2          
+ 509   2      /************************** 5506 **************************/
+ 510   2           //高位//5506
+ 511   2          if(client_test_mode)Tx_Data_Buf[17] |= 0x01;    //产线检查模式中
+ 512   2          
+ 513   2          
+ 514   2           //低位//5506
+ 515   2          if(Dry_Mode_Flag)Tx_Data_Buf[18] |= 0x10;     //干燥模式//
+ 516   2          else if(mode_set==DRY_MODE)Tx_Data_Buf[18] |= 0x01;//低位// 5506  除湿模式
+ 517   2          else if(mode_set==FAN_MODE)Tx_Data_Buf[18] |= 0x02;//低位// 5506  送风模式
+ 518   2          else if(mode_set==HEAT_MODE)Tx_Data_Buf[18] |= 0x08;//低位// 5506  制热模式
+ 519   2          else if(mode_set==COOL_MODE)Tx_Data_Buf[18] |= 0x04;//低位// 5506  制冷模式
+ 520   2          
+ 521   2          
+ 522   2          if(eco_flag)Tx_Data_Buf[18] |= 0x80;     //eco
+ 523   2      
+ 524   2          
+ 525   2        }
+ 526   1          
+ 527   1      
+ 528   1        crc_check = Modbus_CRC16_Cal(Tx_Data_Buf,19);
+ 529   1        
+ 530   1        Tx_Data_Buf[19] = crc_check; 
+ 531   1        Tx_Data_Buf[20] = crc_check>>8; 
+ 532   1        
+ 533   1        R_UART0_Send(Tx_Data_Buf,21);
+ 534   1        
+ 535   1      }
+ 536          /*********************************************************************************************
+ 537          
+ 538          **********************************************************************************************/
+ 539          void R_UART0_Send(unsigned char *tx_buf, unsigned int tx_num)
+ 540          {
+ 541   1        if(tx_num)
+ 542   1        {
+ 543   2          TB8 = Check_Num_1_Even_Or_Odd(*tx_buf);
+ 544   2          SBUF = *tx_buf;
+ 545   2          data_len = tx_num;
+ 546   2        }
+ 547   1      }
+ 548          /*******************************************************************8
+C51 COMPILER V9.60.7.0   USER_UART                                                         11/18/2026 15:43:30 PAGE 10  
+
+ 549          
+ 550          *********************************************************************/
+ 551          bit Check_Num_1_Even_Or_Odd(unsigned char check_data)
+ 552          {
+ 553   1          unsigned char i = 0;
+ 554   1          unsigned char n_total_num_1 = 0;
+ 555   1          bit check_result = 0;
+ 556   1          
+ 557   1          if(check_data & 0x01){n_total_num_1++;}
+ 558   1          
+ 559   1          for(i=1; i<8; i++)
+ 560   1          {
+ 561   2              check_data = check_data >> 1;
+ 562   2              if(check_data & 0x01)
+ 563   2              {
+ 564   3                  n_total_num_1++;
+ 565   3              }   
+ 566   2          }
+ 567   1          if(n_total_num_1%2)    // ???,??1
+ 568   1          {
+ 569   2              check_result = 1;
+ 570   2          }
+ 571   1          else
+ 572   1          {
+ 573   2              check_result = 0;   // ???,??0
+ 574   2          }  
+ 575   1          return check_result;
+ 576   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =   1832    ----
+   CONSTANT SIZE    =    512    ----
+   XDATA SIZE       =    179    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =      4       9
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =      1       1
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

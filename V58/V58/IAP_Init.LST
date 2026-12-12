@@ -1,0 +1,112 @@
+C51 COMPILER V9.60.7.0   IAP_INIT                                                          11/18/2026 15:43:30 PAGE 1   
+
+
+C51 COMPILER V9.60.7.0, COMPILATION OF MODULE IAP_INIT
+OBJECT MODULE PLACED IN IAP_Init.OBJ
+COMPILER INVOKED BY: D:\Keil_v5\C51\BIN\C51.EXE IAP_Init.c OPTIMIZE(5,SPEED) BROWSE DEBUG OBJECTEXTEND TABS(2)
+
+line level    source
+
+   1          #include "user_config.h"
+   2          
+   3          //#define IapROM  0x00    //0x00：选择ROM区操作  0x02：选择EEPROM区操作
+   4          //#define IapEPPROM  0x02   //0x00：选择ROM区操作  0x02：选择EEPROM区操作
+   5          unsigned char code *IapAddr = 0x00;
+   6          
+   7          
+   8          uchar IapReadData = 0x00;   //存放读取的IAP数据
+   9          
+  10          
+  11          
+  12          /*****************************************************
+  13          *函数名称：void IAPWrite(uchar Addr,uchar Value,uchar IAPArea)
+  14          *函数功能：IAP写初始化
+  15          *入口参数：Addr,Value,IAPArea
+  16          *出口参数：void
+  17          *****************************************************/
+  18          //IAP写操作
+  19          void IAPWrite(unsigned int Addr,unsigned char Value,unsigned char IAPArea)
+  20          { 
+  21   1        EA = 0;
+  22   1        IAPDAT = Value;      //写入数据Data
+  23   1        IAPADH = ((Addr>>8)&0X7F);   //写入地址的高5位
+  24   1        IAPADL = Addr;               //写入地址的低8位
+  25   1        
+  26   1        IAPADE = IAPArea;  //IAPArea=0x00：选择ROM区操作  IAPArea=0x02：选择EEPROM区操作
+  27   1        IAPKEY = 240;      //IAP开启保护控制时间
+  28   1        IAPCTL = 0x10;
+  29   1        IAPCTL |= 0x02;
+  30   1      //  IAPCTL = 0x06;     //CPU hold time为2ms，写入操作命令
+  31   1        _nop_();
+  32   1        _nop_();
+  33   1        _nop_();
+  34   1        _nop_();
+  35   1        _nop_();
+  36   1        _nop_();
+  37   1        _nop_();
+  38   1        _nop_();
+  39   1        IAPADE = 0x00;      //MOVC指向ROM
+  40   1        EA = 1;
+  41   1      }
+  42          /*****************************************************
+  43          *函数名称：uchar IAPRead(uchar Addr,uchar IAPArea)
+  44          *函数功能：IAP读初始化
+  45          *入口参数：Addr,IAPArea
+  46          *出口参数：ReadValue
+  47          *****************************************************/
+  48          uchar IAPRead(unsigned int Addr,unsigned char IAPArea)
+  49          {
+  50   1        uchar ReadValue = 0x00;
+  51   1        EA = 0;
+  52   1        IAPADE = IAPArea;
+  53   1        ReadValue = *(IapAddr+Addr); //读取的数据
+  54   1        IAPADE = 0x00;               //MOVC指向ROM
+  55   1        EA = 1;
+C51 COMPILER V9.60.7.0   IAP_INIT                                                          11/18/2026 15:43:30 PAGE 2   
+
+  56   1        return ReadValue;
+  57   1      }
+  58          /**************************************************
+  59          *函数名称:void IAP_SectorErase(uint Addr,uint IAPArea,uint8_t WriteTimeLimit)
+  60          *函数功能:IAP扇区擦除
+  61          *入口参数:
+  62          IAPArea_TypeDef:IAPArea:IAP操作对象（ROM、IFB）
+  63          uint32_t:Addr:IAP扇区擦除目标地址
+  64          uint8_t:WriteTimeLimit:IAP操作时限(值需大于等于0x40)
+  65          *出口参数:void
+  66          **************************************************/
+  67          void IAP_SectorErase(uint Addr,uint IAPArea,uchar WriteTimeLimit)
+  68          {
+  69   1        EA = 0;
+  70   1        IAPADE = IAPArea;
+  71   1        IAPADH = (uchar)(Addr >> 8); //擦除IAP目标地址高位值
+  72   1        IAPADL = (uchar)Addr;        //擦除IAP目标地址低位值
+  73   1        IAPKEY = WriteTimeLimit;
+  74   1        IAPCTL = 0x20;
+  75   1        IAPCTL |= 0x02;
+  76   1        _nop_();
+  77   1        _nop_();
+  78   1        _nop_();
+  79   1        _nop_();
+  80   1        _nop_();
+  81   1        _nop_();
+  82   1        _nop_();
+  83   1        _nop_();
+  84   1        IAPADE = 0x00;      //MOVC指向ROM
+  85   1        EA = 1;
+  86   1      }
+  87          
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    106    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =      3       4
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

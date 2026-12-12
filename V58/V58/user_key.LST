@@ -1,0 +1,1237 @@
+C51 COMPILER V9.60.7.0   USER_KEY                                                          11/18/2026 15:43:29 PAGE 1   
+
+
+C51 COMPILER V9.60.7.0, COMPILATION OF MODULE USER_KEY
+OBJECT MODULE PLACED IN user_key.OBJ
+COMPILER INVOKED BY: D:\Keil_v5\C51\BIN\C51.EXE user_key.c OPTIMIZE(5,SPEED) BROWSE DEBUG OBJECTEXTEND TABS(2)
+
+line level    source
+
+   1          #include "user_config.h"
+   2          unsigned char xdata key_buf[5];
+   3          unsigned char xdata mode_set,temp_set[4],fan_set[4];
+   4          unsigned char  timer_off_data,timer_off_data_buf;
+   5          
+   6          bit on_off_flag = 0,disp_on_off_flag=0;
+   7          //unsigned char disp_delay;
+   8          bit eco_flag,eco_flag_buf;
+   9          bit out_in_mode_flag,child_lock_flag;
+  10          
+  11          bit child_lock_mode_flag,k_child_lock_flag;
+  12          unsigned char child_lock_mode,child_lock_password,child_lock_password_set,child_lock_delay,child_lock_twin
+             -kle;
+  13          bit child_lock_password_set_flag=1;
+  14          
+  15          bit test_flag;
+  16          bit k_key_flag;
+  17          unsigned char  test_mode,test_mode_set,test_delsy_set;
+  18          
+  19          bit key_release_buzz_flag=0,key_release_manage=0;
+  20          
+  21          bit factory_mode_flag;
+  22          unsigned char xdata factory_mode_data,factory_mode_delay,factory_mode_message;
+  23          
+  24          bit Error_Query_flag=0;
+  25          unsigned char xdata Error_Query_Data=0;
+  26          /*********************************************************************************************************
+             -***************************************
+  27          
+  28          **********************************************************************************************************
+             -*********************************/
+  29          void key_san_func(void)
+  30          {
+  31   1        static unsigned char k_key_buf2[5],k_count=0;
+  32   1         unsigned char i,k_key_buf1[5];
+  33   1        unsigned int key_temp_buf;
+  34   1        if(SOCAPI_TouchKeyStatus&0x80)      //重要步骤2:  触摸键扫描一轮标志，是否调用TouchKeyScan()一定要根据此标
+             -志位置起后
+  35   1         {                                      
+  36   2          SOCAPI_TouchKeyStatus &= 0x7f;  //重要步骤3: 清除标志位， 需要外部清除。                              
+  37   2          exKeyValueFlag = TouchKeyScan();//按键数据处理函数 
+  38   2          
+  39   2          TouchKeyRestart();        //启动下一轮转换                                                                  
+  40   2          } 
+  41   1        key_temp_buf = 0;
+  42   1        for(i=0;i<5;i++)k_key_buf1[i] = 0;
+  43   1        
+  44   1        if(exKeyValueFlag&0x0001)key_temp_buf |=0x01;
+  45   1        if(exKeyValueFlag&0x0002)key_temp_buf |=0x02;
+  46   1        if(exKeyValueFlag&0x0004)key_temp_buf |=0x04;
+  47   1        if(exKeyValueFlag&0x0008)key_temp_buf |=0x08;
+  48   1        if(exKeyValueFlag&0x0010)key_temp_buf |=0x10;
+  49   1          
+  50   1        if(exKeyValueFlag&0x1000)key_temp_buf |=0x20;
+  51   1        if(exKeyValueFlag&0x0200)key_temp_buf |=0x40;
+C51 COMPILER V9.60.7.0   USER_KEY                                                          11/18/2026 15:43:29 PAGE 2   
+
+  52   1        if(exKeyValueFlag&0x0100)key_temp_buf |=0x80;
+  53   1        if(exKeyValueFlag&0x0020)key_temp_buf |=0x100;
+  54   1        
+  55   1      //      if(exKeyValueFlag&0x0020)key_temp_buf |=0x20;
+  56   1      //  if(exKeyValueFlag&0x0100)key_temp_buf |=0x40;
+  57   1      //  if(exKeyValueFlag&0x0200)key_temp_buf |=0x80;
+  58   1      //  if(exKeyValueFlag&0x1000)key_temp_buf |=0x100;
+  59   1        
+  60   1      //  key_temp_buf = (unsigned char)keys_flag_l;
+  61   1        if(key_temp_buf&0x01)
+  62   1        {
+  63   2          k_key_buf1[0]++;
+  64   2          if(k_key_buf1[0]<5)
+  65   2          {
+  66   3            k_key_buf1[k_key_buf1[0]] = 1;
+  67   3          }
+  68   2        }
+  69   1        
+  70   1        if(key_temp_buf&0x02)
+  71   1        {
+  72   2          k_key_buf1[0]++;
+  73   2          if(k_key_buf1[0]<5)
+  74   2          {
+  75   3            k_key_buf1[k_key_buf1[0]] = 2;
+  76   3          }
+  77   2        }
+  78   1        
+  79   1        if(key_temp_buf&0x04)
+  80   1        {
+  81   2          k_key_buf1[0]++;
+  82   2          if(k_key_buf1[0]<5)
+  83   2          {
+  84   3            k_key_buf1[k_key_buf1[0]] = 3;
+  85   3          }
+  86   2        }
+  87   1        
+  88   1        if(key_temp_buf&0x08)
+  89   1        {
+  90   2          k_key_buf1[0]++;
+  91   2          if(k_key_buf1[0]<5)
+  92   2          {
+  93   3            k_key_buf1[k_key_buf1[0]] = 4;
+  94   3          }
+  95   2        }
+  96   1        
+  97   1        if(key_temp_buf&0x10)
+  98   1        {
+  99   2          k_key_buf1[0]++;
+ 100   2          if(k_key_buf1[0]<5)
+ 101   2          {
+ 102   3            k_key_buf1[k_key_buf1[0]] = 5;
+ 103   3          }
+ 104   2        }
+ 105   1        
+ 106   1        if(key_temp_buf&0x20)
+ 107   1        {
+ 108   2          k_key_buf1[0]++;
+ 109   2          if(k_key_buf1[0]<5)
+ 110   2          {
+ 111   3            k_key_buf1[k_key_buf1[0]] = 6;
+ 112   3          }
+ 113   2        }
+C51 COMPILER V9.60.7.0   USER_KEY                                                          11/18/2026 15:43:29 PAGE 3   
+
+ 114   1        
+ 115   1        if(key_temp_buf&0x40)
+ 116   1        {
+ 117   2          k_key_buf1[0]++;
+ 118   2          if(k_key_buf1[0]<5)
+ 119   2          {
+ 120   3            k_key_buf1[k_key_buf1[0]] = 7;
+ 121   3          }
+ 122   2        }
+ 123   1        
+ 124   1        if(key_temp_buf&0x80)
+ 125   1        {
+ 126   2          k_key_buf1[0]++;
+ 127   2          if(k_key_buf1[0]<5)
+ 128   2          {
+ 129   3            k_key_buf1[k_key_buf1[0]] = 8;
+ 130   3          }
+ 131   2        }
+ 132   1        if(key_temp_buf&0x100)
+ 133   1        {
+ 134   2          k_key_buf1[0]++;
+ 135   2          if(k_key_buf1[0]<5)
+ 136   2          {
+ 137   3            k_key_buf1[k_key_buf1[0]] = 9;
+ 138   3          }
+ 139   2        }
+ 140   1      
+ 141   1        
+ 142   1        if((k_key_buf1[0]==k_key_buf2[0])&&
+ 143   1          (k_key_buf1[1]==k_key_buf2[1])&&
+ 144   1          (k_key_buf1[2]==k_key_buf2[2])&&
+ 145   1          (k_key_buf1[3]==k_key_buf2[3])&&
+ 146   1          (k_key_buf1[4]==k_key_buf2[4]))
+ 147   1        {
+ 148   2          k_count++;
+ 149   2          if(k_count>=1)
+ 150   2          {
+ 151   3            k_count = 1;
+ 152   3            key_buf[0] = k_key_buf1[0];
+ 153   3            key_buf[1] = k_key_buf1[1];
+ 154   3            key_buf[2] = k_key_buf1[2];
+ 155   3            key_buf[3] = k_key_buf1[3];
+ 156   3            key_buf[4] = k_key_buf1[4];
+ 157   3          }
+ 158   2        }
+ 159   1        else 
+ 160   1        {
+ 161   2          k_count = 0;
+ 162   2          k_key_buf2[0] = k_key_buf1[0];
+ 163   2          k_key_buf2[1] = k_key_buf1[1];
+ 164   2          k_key_buf2[2] = k_key_buf1[2];
+ 165   2          k_key_buf2[3] = k_key_buf1[3];
+ 166   2          k_key_buf2[4] = k_key_buf1[4];
+ 167   2        }
+ 168   1        
+ 169   1      }
+ 170          
+ 171          
+ 172          /*********************************************************************************************************
+             -***************************************
+ 173          
+ 174          **********************************************************************************************************
+C51 COMPILER V9.60.7.0   USER_KEY                                                          11/18/2026 15:43:29 PAGE 4   
+
+             -*********************************/
+ 175          void key_deal_func(void)
+ 176          {
+ 177   1        static bit k_key1_f1=0,k_key1_f2=0,k_key1_f3=0;
+ 178   1        static bit k_key2_f1=0,k_key2_f2=0,k_key2_f3=0;
+ 179   1        static bit k_key3_f1=0,k_key3_f2=0,k_key3_f3=0;
+ 180   1      
+ 181   1      
+ 182   1        
+ 183   1        
+ 184   1        static unsigned int timer_10ms_count = 0;
+ 185   1        if(timer_10ms_count<10000)timer_10ms_count++;
+ 186   1        
+ 187   1        if(key_buf[0]==0)      //无按键按下//
+ 188   1        {
+ 189   2          k_key1_f1=0;k_key1_f2=0;k_key1_f3=0;
+ 190   2          k_key2_f1=0;k_key2_f2=0;k_key2_f3=0;
+ 191   2          k_key3_f1=0;k_key3_f2=0;k_key3_f3=0;
+ 192   2          timer_10ms_count = 0;
+ 193   2          key_press_flag = 0;
+ 194   2          k_key_flag = 0;
+ 195   2          k_child_lock_flag = 0;
+ 196   2      
+ 197   2          if(key_release_buzz_flag)
+ 198   2          {
+ 199   3            key_release_buzz_flag = 0;
+ 200   3            buzz_enable_flag = 1;
+ 201   3          }
+ 202   2          
+ 203   2          if(key_release_manage)
+ 204   2          {
+ 205   3            key_release_manage = 0;
+ 206   3            if(eco_flag!=eco_flag_buf)
+ 207   3            {
+ 208   4              eco_flag = eco_flag_buf;
+ 209   4              eep_write_delay = 300;
+ 210   4            }
+ 211   3            
+ 212   3            if(timer_off_data != timer_off_data_buf)
+ 213   3            {
+ 214   4              timer_off_data = timer_off_data_buf;
+ 215   4              timer_h_count = 0;
+ 216   4              timer_s_count = 0;
+ 217   4            }
+ 218   3          }
+ 219   2        }
+ 220   1        
+ 221   1        
+ 222   1        
+ 223   1        
+ 224   1        if(key_buf[0]==1)      //一个按键按下//
+ 225   1        {
+ 226   2      //    disp_delay = 10;
+ 227   2          k_child_lock_flag = 0;
+ 228   2          if(k_key1_f1)
+ 229   2          {
+ 230   3            if(k_key1_f2||Eeror_Code)return;
+ 231   3            
+ 232   3            if(child_lock_flag&&(child_lock_mode_flag==0))return;
+ 233   3            
+ 234   3            if(k_key1_f3==0)                      //长按总延时1S//
+ 235   3            {
+C51 COMPILER V9.60.7.0   USER_KEY                                                          11/18/2026 15:43:29 PAGE 5   
+
+ 236   4              if(timer_10ms_count>=100)
+ 237   4              {
+ 238   5                k_key1_f3 = 1;
+ 239   5              }
+ 240   4              return;
+ 241   4            }
+ 242   3            
+ 243   3      
+ 244   3      //      if(key_buf[1]==k_key_outin_mode)
+ 245   3      //      {
+ 246   3      //        if(timer_10ms_count>=100)    //长按总延时1+1S//
+ 247   3      //        {
+ 248   3      //          timer_10ms_count = 0;
+ 249   3      //          k_key1_f2 = 1;
+ 250   3      //          key_out_in_mode_func();
+ 251   3      //        }
+ 252   3      //      }
+ 253   3      //      else if(key_buf[1]==k_key_mode)
+ 254   3      //      {
+ 255   3      //        if(timer_10ms_count>=100)          //长按总延时1+1S//
+ 256   3      //        {
+ 257   3      //          timer_10ms_count = 0;
+ 258   3      //          k_key1_f2 = 1;
+ 259   3      //          key_mode_set_func();
+ 260   3      //        }
+ 261   3      //      }
+ 262   3      //      if(key_buf[1]==k_key_fan)
+ 263   3      //      {
+ 264   3      //        if(timer_10ms_count>=50)           
+ 265   3      //        {
+ 266   3      //          timer_10ms_count = 0;
+ 267   3      //          key_fan_set_func();
+ 268   3      //        }
+ 269   3      //      }
+ 270   3      //      else 
+ 271   3            if(key_buf[1]==k_key_temp_dowm)
+ 272   3            {
+ 273   4              if((child_lock_mode_flag)&&(timer_10ms_count>=10))
+ 274   4              {
+ 275   5                timer_10ms_count = 0;
+ 276   5                key_press_flag = 1;
+ 277   5                key_temp_dowm_func();
+ 278   5              }
+ 279   4              else if(timer_10ms_count>=30)           
+ 280   4              {
+ 281   5                timer_10ms_count = 0;
+ 282   5                key_temp_dowm_func();
+ 283   5              }
+ 284   4            }
+ 285   3            else if(key_buf[1]==k_key_temp_up)
+ 286   3            {
+ 287   4              if((child_lock_mode_flag)&&(timer_10ms_count>=10))
+ 288   4              {
+ 289   5                timer_10ms_count = 0;
+ 290   5                key_press_flag = 1;
+ 291   5                key_temp_up_func();
+ 292   5              }
+ 293   4              else if(timer_10ms_count>=30)           
+ 294   4              {
+ 295   5                timer_10ms_count = 0;
+ 296   5                key_temp_up_func();
+ 297   5              }
+C51 COMPILER V9.60.7.0   USER_KEY                                                          11/18/2026 15:43:29 PAGE 6   
+
+ 298   4            }
+ 299   3      //      else if(k_key_eco)     //客户测试模式//
+ 300   3      //      {
+ 301   3      //        if(timer_10ms_count>=400) 
+ 302   3      //        {
+ 303   3      //          client_test_mode = 1;
+ 304   3      //          k_key1_f2 = 1;
+ 305   3      //          client_test_key_value = 0;
+ 306   3      //          client_test_disp_value = 0;
+ 307   3      //          client_test_key_flag = 0;
+ 308   3      //          odd_even_flag = 0;
+ 309   3      //          buzz_enable_flag = 1;
+ 310   3      //          buzz_type = BUZZ_TYPE_3;
+ 311   3      //        }
+ 312   3      //        
+ 313   3      //      }
+ 314   3          }
+ 315   2          else 
+ 316   2          {
+ 317   3            k_key1_f1 = 1;
+ 318   3            timer_10ms_count = 0;
+ 319   3            if(child_lock_mode_flag)
+ 320   3            {
+ 321   4              Key_ChildLock_Mode_Func();
+ 322   4              return;
+ 323   4            }
+ 324   3            
+ 325   3            if(Error_Query_flag)
+ 326   3            {
+ 327   4              Key_Error_Mode_Func();
+ 328   4              return;
+ 329   4            }
+ 330   3          
+ 331   3            if(client_test_mode)   //工厂模式//
+ 332   3            {
+ 333   4              key_client_test_mode_func();
+ 334   4              return;
+ 335   4            }
+ 336   3          
+ 337   3            if(factory_mode_flag)   //工厂模式//
+ 338   3            {
+ 339   4              key_factory_mode_func();
+ 340   4              return;
+ 341   4            }
+ 342   3              if(Eeror_Code)
+ 343   3            {
+ 344   4        //      if((key_buf[1] != k_key_onoff)&&(key_buf[1] != k_key_light))
+ 345   4              {
+ 346   5                buzz_enable_flag = 1;
+ 347   5                 buzz_type = BUZZ_TYPE_5;
+ 348   5                return;
+ 349   5              }
+ 350   4            }
+ 351   3            if(child_lock_flag)    //童锁//
+ 352   3            {
+ 353   4      //        if((key_buf[1]!=k_key_eco)&&(key_buf[1]!=k_key_timer)) 
+ 354   4              {
+ 355   5                buzz_enable_flag = 1;
+ 356   5                buzz_type = BUZZ_TYPE_3;
+ 357   5              }
+ 358   4              if(child_lock_mode_flag==0)child_lock_twinkle = 6;
+ 359   4              return;
+C51 COMPILER V9.60.7.0   USER_KEY                                                          11/18/2026 15:43:29 PAGE 7   
+
+ 360   4            }
+ 361   3            if(Dry_Mode_Flag)
+ 362   3            {
+ 363   4              if((key_buf[1]!=k_key_onoff)&&(key_buf[1]!=k_key_light))
+ 364   4              {
+ 365   5                buzz_enable_flag = 1;
+ 366   5                buzz_type = BUZZ_TYPE_3;
+ 367   5                return;
+ 368   5              }   
+ 369   4            }
+ 370   3            
+ 371   3            
+ 372   3              
+ 373   3            switch(key_buf[1])
+ 374   3            {
+ 375   4              case k_key_eco:
+ 376   4                key_eco_func();
+ 377   4                break;
+ 378   4              case k_key_timer:
+ 379   4                key_timer_off_deal_func();
+ 380   4                break;
+ 381   4              case k_key_fan:
+ 382   4                key_fan_set_func();
+ 383   4                break;
+ 384   4              case k_key_mode:
+ 385   4                key_mode_set_func();
+ 386   4                break;
+ 387   4              case k_key_outin_mode:
+ 388   4                key_out_in_mode_func();
+ 389   4                break;
+ 390   4              case k_key_temp_dowm:
+ 391   4                key_temp_dowm_func();
+ 392   4                break;
+ 393   4              case k_key_temp_up:
+ 394   4                key_temp_up_func();
+ 395   4                break;
+ 396   4              case k_key_light:
+ 397   4                key_light_set_func();
+ 398   4                break;
+ 399   4              case k_key_onoff:  
+ 400   4                key_onoff_deal_func();
+ 401   4                break;
+ 402   4            }
+ 403   3            
+ 404   3          }
+ 405   2        }
+ 406   1        
+ 407   1        if(key_buf[0]==2)      //二个按键按下//
+ 408   1        {
+ 409   2          
+ 410   2          if(k_key2_f1)
+ 411   2          {
+ 412   3            if(k_key2_f2)return;
+ 413   3            
+ 414   3            if(Eeror_Code)
+ 415   3            {
+ 416   4              k_key2_f2 = 1;
+ 417   4                buzz_enable_flag = 1;
+ 418   4                 buzz_type = BUZZ_TYPE_5;
+ 419   4                return;
+ 420   4            }
+ 421   3            if((key_buf[1]==k_key_eco)&&(key_buf[2]==k_key_timer))                      //童锁//
+C51 COMPILER V9.60.7.0   USER_KEY                                                          11/18/2026 15:43:29 PAGE 8   
+
+ 422   3            {
+ 423   4              k_child_lock_flag = 1;
+ 424   4              if(key_release_manage)
+ 425   4              {
+ 426   5                key_release_manage = 0;
+ 427   5                if(eco_flag!=eco_flag_buf)
+ 428   5                {
+ 429   6                  eco_flag_buf = eco_flag;
+ 430   6                }
+ 431   5                if(timer_off_data != timer_off_data_buf)
+ 432   5                {
+ 433   6                  timer_off_data_buf = timer_off_data;
+ 434   6                }
+ 435   5              }
+ 436   4              if(timer_10ms_count>=200)
+ 437   4              {
+ 438   5                k_key2_f2 = 1;
+ 439   5                k_key1_f1 = 1;
+ 440   5                k_child_lock_flag = 0;
+ 441   5                
+ 442   5                if(child_lock_mode_flag==0)
+ 443   5                {
+ 444   6                  child_lock_mode_flag = 1;
+ 445   6                  child_lock_delay = CHILD_LOCK_TIME;
+ 446   6                  Buzz_Type1_Func();
+ 447   6                  if(child_lock_password_set_flag)
+ 448   6                  {
+ 449   7                    child_lock_password_set = 0;
+ 450   7                  }
+ 451   6                  else
+ 452   6                  {
+ 453   7                    child_lock_password = 0;
+ 454   7                  }
+ 455   6      //            if(child_lock_flag)child_lock_password = 0;
+ 456   6      //            else child_lock_password_set = 0;
+ 457   6                }
+ 458   5                else
+ 459   5                {
+ 460   6                  child_lock_mode_flag = 0;
+ 461   6                  child_lock_delay = 0;
+ 462   6                  if(child_lock_password_set_flag)
+ 463   6                  {
+ 464   7                    child_lock_password_set_flag = 0;
+ 465   7                    child_lock_flag = 1;
+ 466   7                    Buzz_Type1_Func();
+ 467   7                  }
+ 468   6                  else
+ 469   6                  {
+ 470   7                    if(child_lock_password==child_lock_password_set)
+ 471   7                    {
+ 472   8                      if(child_lock_flag)
+ 473   8                      {
+ 474   9                        child_lock_flag = 0;
+ 475   9                        buzz_enable_flag = 1;
+ 476   9                        buzz_type = BUZZ_TYPE_2;
+ 477   9                      }
+ 478   8                      else
+ 479   8                      {
+ 480   9                        child_lock_flag = 1;
+ 481   9                        Buzz_Type1_Func();
+ 482   9                      }   
+ 483   8                    }
+C51 COMPILER V9.60.7.0   USER_KEY                                                          11/18/2026 15:43:29 PAGE 9   
+
+ 484   7                    else 
+ 485   7                    {
+ 486   8                      buzz_enable_flag = 1;
+ 487   8                      buzz_type = BUZZ_TYPE_4;
+ 488   8                    }
+ 489   7                  }
+ 490   6      //            if(child_lock_flag)
+ 491   6      //            {
+ 492   6      //              if(child_lock_password==child_lock_password_set)
+ 493   6      //              {
+ 494   6      //                child_lock_flag = 0;
+ 495   6      //                buzz_enable_flag = 1;
+ 496   6      //                buzz_type = BUZZ_TYPE_2;
+ 497   6      //              }
+ 498   6      //              else 
+ 499   6      //              {
+ 500   6      //                buzz_enable_flag = 1;
+ 501   6      //                buzz_type = BUZZ_TYPE_4;
+ 502   6      //              }
+ 503   6      //            }
+ 504   6      //            else 
+ 505   6      //            {
+ 506   6      //              child_lock_flag = 1;
+ 507   6      //              buzz_enable_flag = 1;
+ 508   6      //              buzz_type = BUZZ_TYPE_1;
+ 509   6      //            }
+ 510   6                }
+ 511   5                
+ 512   5      
+ 513   5              }
+ 514   4            }
+ 515   3            
+ 516   3            if((key_buf[1]==k_key_mode)&&(key_buf[2]==k_key_temp_dowm))                      //检定模式//
+ 517   3            {
+ 518   4              if((timer_10ms_count>=500)&&(on_off_flag==0))
+ 519   4              {
+ 520   5                k_key2_f2 = 1;
+ 521   5                test_flag = 1;
+ 522   5                test_mode = 1;
+ 523   5                test_mode_set = 1;
+ 524   5                Buzz_Type1_Func();
+ 525   5              }
+ 526   4            }
+ 527   3            
+ 528   3            if((key_buf[1]==k_key_eco)&&(key_buf[2]==k_key_outin_mode))                      //出厂模式//
+ 529   3            {
+ 530   4              if((timer_10ms_count>=300)&&(factory_mode_delay))
+ 531   4              {
+ 532   5                init_data_func();
+ 533   5                eep_write_delay = 10;
+ 534   5                k_key2_f2 = 1;
+ 535   5                factory_mode_flag = 1;
+ 536   5                factory_mode_data = 0;
+ 537   5                Buzz_Type1_Func();
+ 538   5              }
+ 539   4            }
+ 540   3            
+ 541   3            if((key_buf[1]==k_key_timer)&&(key_buf[2]==k_key_mode))                      //错误查询模式//
+ 542   3            {
+ 543   4              if((timer_10ms_count>=100)&&(factory_mode_delay)&&(on_off_flag==0))
+ 544   4              {
+ 545   5                k_key3_f3 = 1;
+C51 COMPILER V9.60.7.0   USER_KEY                                                          11/18/2026 15:43:29 PAGE 10  
+
+ 546   5                k_key2_f2 = 1;
+ 547   5              }
+ 548   4            }
+ 549   3            
+ 550   3            if((key_buf[1]==k_key_fan)&&(key_buf[2]==k_key_outin_mode))                      //干燥模式//
+ 551   3            {
+ 552   4              if((timer_10ms_count>=200)&&(on_off_flag==0))
+ 553   4              {
+ 554   5                  if(child_lock_flag)    //童锁//
+ 555   5                  {
+ 556   6            //        if((key_buf[1]!=k_key_eco)&&(key_buf[1]!=k_key_timer)) 
+ 557   6                    {
+ 558   7                      k_key2_f2 = 1;
+ 559   7                      buzz_enable_flag = 1;
+ 560   7                      buzz_type = BUZZ_TYPE_3;
+ 561   7                    }
+ 562   6                    if(child_lock_mode_flag==0)child_lock_twinkle = 6;
+ 563   6                  }
+ 564   5                  else 
+ 565   5                  {
+ 566   6                    timer_10ms_count = 0;
+ 567   6                    k_key2_f2 = 1;
+ 568   6                    
+ 569   6                    if(Dry_Mode_Flag)
+ 570   6                    {
+ 571   7                      Dry_Mode_Flag = 0;
+ 572   7                      RX_0X8001_ADDR_BUF[9] = 0;
+ 573   7                      buzz_enable_flag = 1;
+ 574   7                      buzz_type = BUZZ_TYPE_2;
+ 575   7                    }
+ 576   6                    else 
+ 577   6                    {
+ 578   7                      Dry_Mode_Flag = 1;
+ 579   7                      RX_0X8001_ADDR_BUF[9] = 0xffff;
+ 580   7                      Buzz_Type1_Func();
+ 581   7                    }
+ 582   6                    Write_Flag = 0;
+ 583   6                  }
+ 584   5              }
+ 585   4            }
+ 586   3          }
+ 587   2          else 
+ 588   2          {
+ 589   3            k_key2_f1 = 1;
+ 590   3            k_key1_f1 = 1;
+ 591   3            timer_10ms_count = 0;
+ 592   3          }
+ 593   2        }
+ 594   1        else if(key_buf[0]==3)      //三个按键按下//
+ 595   1        {
+ 596   2          if(k_key3_f1)
+ 597   2          {
+ 598   3            if(k_key3_f2)return;
+ 599   3            if((key_buf[1]==k_key_timer)&&(key_buf[2]==k_key_mode)&&(key_buf[3]==k_key_onoff))                     
+             - //错误查询模式//
+ 600   3            {
+ 601   4              if(k_key3_f3)
+ 602   4              {
+ 603   5                k_key3_f3 = 0;
+ 604   5                k_key3_f2 = 1;
+ 605   5                Eeror_Disp_Flag = 0;
+ 606   5                Error_Query_flag = 1;
+C51 COMPILER V9.60.7.0   USER_KEY                                                          11/18/2026 15:43:29 PAGE 11  
+
+ 607   5                Error_Query_Data = 0;
+ 608   5                Eeror_Code = 0;
+ 609   5                Buzz_Type1_Func();
+ 610   5              }
+ 611   4            }
+ 612   3          }
+ 613   2          else 
+ 614   2          {
+ 615   3            k_key3_f1 = 1;
+ 616   3            k_key1_f1 = 1;
+ 617   3            k_key2_f1 = 1;
+ 618   3            timer_10ms_count = 0;
+ 619   3          }
+ 620   2        }
+ 621   1        
+ 622   1      }
+ 623          
+ 624          /*********************************************************************************************************
+             -***************************************
+ 625          
+ 626          **********************************************************************************************************
+             -*********************************/
+ 627          void Key_Error_Mode_Func(void)
+ 628          {
+ 629   1        if(key_buf[1]==k_key_temp_dowm) 
+ 630   1        {
+ 631   2          if(Error_Query_Data)Error_Query_Data--;
+ 632   2          else Error_Query_Data = 2;
+ 633   2          Eeror_Disp_Flag = 0;
+ 634   2          Buzz_Type1_Func();
+ 635   2        }
+ 636   1        else if(key_buf[1]==k_key_temp_up) 
+ 637   1        {
+ 638   2          Error_Query_Data++;
+ 639   2          if(Error_Query_Data>2)Error_Query_Data = 0;
+ 640   2          Eeror_Disp_Flag = 0;
+ 641   2          Buzz_Type1_Func();
+ 642   2        }
+ 643   1        else if(key_buf[1]==k_key_onoff) 
+ 644   1        {
+ 645   2          Error_Query_flag = 0;
+ 646   2          Eeror_Code = 0;
+ 647   2          buzz_enable_flag = 1;
+ 648   2          buzz_type = BUZZ_TYPE_2;
+ 649   2        }
+ 650   1        else 
+ 651   1        {
+ 652   2          child_lock_mode_flag = 0;
+ 653   2          buzz_enable_flag = 1;
+ 654   2          buzz_type = BUZZ_TYPE_3;
+ 655   2        }
+ 656   1      }
+ 657          /*********************************************************************************************************
+             -***************************************
+ 658          
+ 659          **********************************************************************************************************
+             -*********************************/
+ 660          void Key_ChildLock_Mode_Func(void)
+ 661          {
+ 662   1        if(key_buf[1]==k_key_temp_dowm) 
+ 663   1        {
+ 664   2          child_lock_delay = CHILD_LOCK_TIME;
+C51 COMPILER V9.60.7.0   USER_KEY                                                          11/18/2026 15:43:29 PAGE 12  
+
+ 665   2          key_release_buzz_flag = 1;
+ 666   2          buzz_type = BUZZ_TYPE_1;
+ 667   2          if(child_lock_password_set_flag)
+ 668   2          {
+ 669   3            if(child_lock_password_set>0)child_lock_password_set--;
+ 670   3            else child_lock_password_set = 99;
+ 671   3          }
+ 672   2          else
+ 673   2          {
+ 674   3            if(child_lock_password>0)child_lock_password--;
+ 675   3            else child_lock_password = 99;
+ 676   3          }
+ 677   2        }
+ 678   1        else if(key_buf[1]==k_key_temp_up) 
+ 679   1        {
+ 680   2          child_lock_delay = CHILD_LOCK_TIME;
+ 681   2          key_release_buzz_flag = 1;
+ 682   2          buzz_type = BUZZ_TYPE_1;
+ 683   2          
+ 684   2          if(child_lock_password_set_flag)
+ 685   2          {
+ 686   3            if(child_lock_password_set<99)child_lock_password_set++;
+ 687   3            else child_lock_password_set = 0;
+ 688   3          }
+ 689   2          else
+ 690   2          {
+ 691   3            if(child_lock_password<99)child_lock_password++;
+ 692   3            else child_lock_password = 0;
+ 693   3          }
+ 694   2      
+ 695   2        }
+ 696   1        else if(key_buf[1]==k_key_eco) 
+ 697   1        {
+ 698   2      //    buzz_enable_flag = 1;
+ 699   2      //    buzz_type = BUZZ_TYPE_3;
+ 700   2        }
+ 701   1          else if(key_buf[1]==k_key_timer) 
+ 702   1        {
+ 703   2      //    buzz_enable_flag = 1;
+ 704   2      //    buzz_type = BUZZ_TYPE_3;
+ 705   2        }
+ 706   1      
+ 707   1        else 
+ 708   1        {
+ 709   2          child_lock_mode_flag = 0;
+ 710   2          Buzz_Type1_Func();
+ 711   2        }
+ 712   1      }
+ 713          /*********************************************************************************************************
+             -***************************************
+ 714          
+ 715          **********************************************************************************************************
+             -*********************************/
+ 716          void key_client_test_mode_func(void)
+ 717          {
+ 718   1      
+ 719   1                Buzz_Type1_Func();
+ 720   1        switch(key_buf[1])
+ 721   1            {
+ 722   2              case k_key_eco:
+ 723   2                client_test_disp_value = 0;
+ 724   2                if(client_test_key_value!=1)
+C51 COMPILER V9.60.7.0   USER_KEY                                                          11/18/2026 15:43:29 PAGE 13  
+
+ 725   2                {
+ 726   3                  client_test_key_value = 1;
+ 727   3                  odd_even_flag = 1;
+ 728   3                }
+ 729   2                else 
+ 730   2                {
+ 731   3                  if(odd_even_flag)odd_even_flag = 0;
+ 732   3                  else odd_even_flag = 1;
+ 733   3                }
+ 734   2                client_test_key_flag |= 0x01;
+ 735   2                break;
+ 736   2              case k_key_timer:
+ 737   2                client_test_disp_value = 0;
+ 738   2                client_test_key_flag |= 0x02;
+ 739   2                if(client_test_key_value!=2)
+ 740   2                {
+ 741   3                  client_test_key_value = 2;
+ 742   3                  odd_even_flag = 1;
+ 743   3                }
+ 744   2                else 
+ 745   2                {
+ 746   3                  if(odd_even_flag)odd_even_flag = 0;
+ 747   3                  else odd_even_flag = 1;
+ 748   3                }
+ 749   2                break;
+ 750   2              case k_key_fan:
+ 751   2                client_test_disp_value = 0;
+ 752   2                client_test_key_flag |= 0x04;
+ 753   2                if(client_test_key_value!=3)
+ 754   2                {
+ 755   3                  client_test_key_value = 3;
+ 756   3                  odd_even_flag = 1;
+ 757   3                }
+ 758   2                else 
+ 759   2                {
+ 760   3                  if(odd_even_flag)odd_even_flag = 0;
+ 761   3                  else odd_even_flag = 1;
+ 762   3                }
+ 763   2                break;
+ 764   2              case k_key_mode:
+ 765   2                client_test_disp_value = 0;
+ 766   2                client_test_key_flag |= 0x08;
+ 767   2                if(client_test_key_value!=4)
+ 768   2                {
+ 769   3                  client_test_key_value = 4;
+ 770   3                  odd_even_flag = 1;
+ 771   3                }
+ 772   2                else 
+ 773   2                {
+ 774   3                  if(odd_even_flag)odd_even_flag = 0;
+ 775   3                  else odd_even_flag = 1;
+ 776   3                }
+ 777   2                break;
+ 778   2              case k_key_outin_mode:
+ 779   2                client_test_disp_value = 0;
+ 780   2                client_test_key_flag |= 0x10;
+ 781   2                if(client_test_key_value!=5)
+ 782   2                {
+ 783   3                  client_test_key_value = 5;
+ 784   3                  odd_even_flag = 1;
+ 785   3                }
+ 786   2                else 
+C51 COMPILER V9.60.7.0   USER_KEY                                                          11/18/2026 15:43:29 PAGE 14  
+
+ 787   2                {
+ 788   3                  if(odd_even_flag)odd_even_flag = 0;
+ 789   3                  else odd_even_flag = 1;
+ 790   3                }
+ 791   2                break;
+ 792   2              case k_key_temp_dowm:
+ 793   2                client_test_disp_value = 0;
+ 794   2                client_test_key_flag |= 0x20;
+ 795   2                if(client_test_key_value!=6)
+ 796   2                {
+ 797   3                  client_test_key_value = 6;
+ 798   3                  odd_even_flag = 1;
+ 799   3                }
+ 800   2                else 
+ 801   2                {
+ 802   3                  if(odd_even_flag)odd_even_flag = 0;
+ 803   3                  else odd_even_flag = 1;
+ 804   3                }
+ 805   2                break;
+ 806   2              case k_key_temp_up:
+ 807   2                client_test_disp_value = 0;
+ 808   2                client_test_key_flag |= 0x40;
+ 809   2                if(client_test_key_value!=7)
+ 810   2                {
+ 811   3                  client_test_key_value = 7;
+ 812   3                  odd_even_flag = 1;
+ 813   3                }
+ 814   2                else 
+ 815   2                {
+ 816   3                  if(odd_even_flag)odd_even_flag = 0;
+ 817   3                  else odd_even_flag = 1;
+ 818   3                }
+ 819   2                break;
+ 820   2              case k_key_light:
+ 821   2                client_test_disp_value = 0;
+ 822   2                client_test_key_flag |= 0x80;
+ 823   2                if(client_test_key_value!=8)
+ 824   2                {
+ 825   3                  client_test_key_value = 8;
+ 826   3                  odd_even_flag = 1;
+ 827   3                }
+ 828   2                else 
+ 829   2                {
+ 830   3                  if(odd_even_flag)odd_even_flag = 0;
+ 831   3                  else odd_even_flag = 1;
+ 832   3                }
+ 833   2                break;
+ 834   2              case k_key_onoff:  
+ 835   2                if(client_test_key_flag==0xff){client_test_mode = 0;Write_Flag = 0;}
+ 836   2                else {buzz_enable_flag = 1; buzz_type = BUZZ_TYPE_3;}
+ 837   2                break;
+ 838   2            }
+ 839   1      }
+ 840          /*********************************************************************************************************
+             -***************************************
+ 841          
+ 842          **********************************************************************************************************
+             -*********************************/
+ 843          void key_factory_mode_func(void)
+ 844          {
+ 845   1        factory_mode_data = key_buf[1];
+ 846   1        Buzz_Type1_Func();
+C51 COMPILER V9.60.7.0   USER_KEY                                                          11/18/2026 15:43:29 PAGE 15  
+
+ 847   1      }
+ 848          /*********************************************************************************************************
+             -***************************************
+ 849          
+ 850          **********************************************************************************************************
+             -*********************************/
+ 851          void key_light_set_func(void)
+ 852          {
+ 853   1        if((on_off_flag==0)&&(Dry_Mode_Flag==0))return;
+ 854   1        Buzz_Type1_Func();
+ 855   1        light_set++;
+ 856   1        if(light_set>2)light_set = 0;
+ 857   1      
+ 858   1        eep_write_delay = 300;
+ 859   1      }
+ 860          /*********************************************************************************************************
+             -***************************************
+ 861          
+ 862          **********************************************************************************************************
+             -*********************************/
+ 863          void key_mode_set_func(void)
+ 864          {
+ 865   1        if(on_off_flag==0)return;
+ 866   1        mode_set++;
+ 867   1        if(mode_set>DRY_MODE)mode_set = COOL_MODE;
+ 868   1        if(mode_set==FAN_MODE){eco_flag = 0;eco_flag_buf = 0;}
+ 869   1        Buzz_Type1_Func();
+ 870   1        eep_write_delay = 300;
+ 871   1      }
+ 872          
+ 873          /*********************************************************************************************************
+             -***************************************
+ 874          
+ 875          **********************************************************************************************************
+             -*********************************/
+ 876          void key_fan_set_func(void)
+ 877          {
+ 878   1        if(on_off_flag==0)return;
+ 879   1        if(eco_flag||(mode_set==DRY_MODE))//节电模式下  干衣模式下 风速无效
+ 880   1        {
+ 881   2          if(eco_flag)eco_twinkle = 6;
+ 882   2          if(mode_set==DRY_MODE)dry_mode_twinkle = 6;
+ 883   2          buzz_enable_flag = 1;
+ 884   2        buzz_type = BUZZ_TYPE_3;
+ 885   2          return; 
+ 886   2        }     
+ 887   1      
+ 888   1        fan_set[mode_set]++;
+ 889   1        if(fan_set[mode_set]>=4)fan_set[mode_set] = 0;
+ 890   1        if(mode_set==FAN_MODE)              //送风模式不能设置自动风量//
+ 891   1        {
+ 892   2          if(fan_set[mode_set]==0)fan_set[mode_set] = 1;
+ 893   2        }
+ 894   1        Buzz_Type1_Func();
+ 895   1        eep_write_delay = 300;
+ 896   1      }
+ 897          /*********************************************************************************************************
+             -***************************************
+ 898          
+ 899          **********************************************************************************************************
+             -*********************************/
+ 900          void key_timer_off_deal_func(void)
+C51 COMPILER V9.60.7.0   USER_KEY                                                          11/18/2026 15:43:29 PAGE 16  
+
+ 901          {
+ 902   1        if(on_off_flag==0)return;
+ 903   1        if(key_release_manage==0)
+ 904   1        {
+ 905   2          timer_off_data_buf = timer_off_data;
+ 906   2          eco_flag_buf = eco_flag;
+ 907   2        }
+ 908   1        key_release_manage = 1;
+ 909   1        
+ 910   1        timer_off_data_buf++;
+ 911   1        if(timer_off_data_buf>3)timer_off_data_buf = 0;
+ 912   1        Buzz_Type1_Func();
+ 913   1      
+ 914   1      //  if(timer_off_data>4)timer_off_data = 0;
+ 915   1      //  else if(timer_off_data>2)timer_off_data = 8;
+ 916   1      //  else if(timer_off_data>1)timer_off_data = 4;
+ 917   1      //  else if(timer_off_data>0)timer_off_data = 2;
+ 918   1      //  else timer_off_data = 0;
+ 919   1      }
+ 920          /*********************************************************************************************************
+             -***************************************
+ 921          
+ 922          **********************************************************************************************************
+             -*********************************/
+ 923          void key_onoff_deal_func(void)
+ 924          {
+ 925   1        if(test_flag){test_flag = 0;Buzz_Type1_Func(); return;}
+ 926   1        if(Dry_Mode_Flag){Dry_Mode_Flag = 0;buzz_enable_flag = 1;buzz_type = BUZZ_TYPE_2; return;}
+ 927   1        
+ 928   1        
+ 929   1        if(on_off_flag)
+ 930   1         {
+ 931   2         on_off_flag = 0;
+ 932   2          eco_flag = 0;
+ 933   2           eco_flag_buf = 0;
+ 934   2          buzz_enable_flag = 1;
+ 935   2          buzz_type = BUZZ_TYPE_2;
+ 936   2         }
+ 937   1        else 
+ 938   1         {
+ 939   2         on_off_flag = 1;
+ 940   2          Buzz_Type1_Func();
+ 941   2         }
+ 942   1        if(on_off_flag==0)timer_off_data = 0;
+ 943   1        
+ 944   1        eep_write_delay = 300;
+ 945   1      }
+ 946          
+ 947          /*********************************************************************************************************
+             -***************************************
+ 948          
+ 949          **********************************************************************************************************
+             -*********************************/
+ 950          void key_temp_up_func(void)
+ 951          {
+ 952   1      
+ 953   1        if(test_flag)
+ 954   1        {
+ 955   2          test_mode_set++;
+ 956   2          test_delsy_set = 6;
+ 957   2          if(test_mode_set>8)test_mode_set = 1;
+ 958   2          Buzz_Type1_Func();
+C51 COMPILER V9.60.7.0   USER_KEY                                                          11/18/2026 15:43:29 PAGE 17  
+
+ 959   2        }
+ 960   1        else if(child_lock_mode_flag)
+ 961   1        {
+ 962   2          
+ 963   2          child_lock_delay = CHILD_LOCK_TIME;
+ 964   2          
+ 965   2          
+ 966   2          if(child_lock_password_set_flag)
+ 967   2          {
+ 968   3            child_lock_password_set++;
+ 969   3            if(child_lock_password_set>99)
+ 970   3            {
+ 971   4              child_lock_password_set = 0;
+ 972   4            }
+ 973   3          }
+ 974   2          else
+ 975   2          {
+ 976   3            child_lock_password++;
+ 977   3            if(child_lock_password>99)
+ 978   3            {
+ 979   4              child_lock_password = 0;
+ 980   4            }
+ 981   3          }
+ 982   2          key_release_buzz_flag = 1;
+ 983   2            buzz_type = BUZZ_TYPE_1;
+ 984   2        }
+ 985   1        else if(on_off_flag)
+ 986   1        {
+ 987   2          if((mode_set==COOL_MODE)||(mode_set==HEAT_MODE))
+ 988   2          {
+ 989   3            if(temp_set[mode_set]<30)
+ 990   3            {
+ 991   4              temp_set[mode_set]++;
+ 992   4              key_release_buzz_flag = 1;
+ 993   4              buzz_type = BUZZ_TYPE_1;
+ 994   4              if(temp_set[mode_set]==30)
+ 995   4              {
+ 996   5                k_key_flag = 1;
+ 997   5                key_release_buzz_flag = 0;
+ 998   5                buzz_enable_flag = 1;
+ 999   5                buzz_type = BUZZ_TYPE_3;
+1000   5              }
+1001   4            }
+1002   3            else 
+1003   3            {
+1004   4              if(k_key_flag==0)
+1005   4              {
+1006   5                k_key_flag = 1;
+1007   5                key_release_buzz_flag = 0;
+1008   5                buzz_enable_flag = 1;
+1009   5                buzz_type = BUZZ_TYPE_3;
+1010   5              }
+1011   4            }
+1012   3            eep_write_delay = 300;
+1013   3          }
+1014   2          else
+1015   2          {
+1016   3            if(key_press_flag==0)
+1017   3            {
+1018   4              if(mode_set==FAN_MODE)fan_mode_twinkle = 6;
+1019   4              if(mode_set==DRY_MODE)dry_mode_twinkle = 6;
+1020   4              buzz_enable_flag = 1;
+C51 COMPILER V9.60.7.0   USER_KEY                                                          11/18/2026 15:43:29 PAGE 18  
+
+1021   4              buzz_type = BUZZ_TYPE_3;
+1022   4            }
+1023   3          }
+1024   2        }
+1025   1        
+1026   1      }
+1027          /*********************************************************************************************************
+             -***************************************
+1028          
+1029          **********************************************************************************************************
+             -*********************************/
+1030          void key_temp_dowm_func(void)
+1031          {
+1032   1        
+1033   1        if(test_flag)
+1034   1        {
+1035   2          test_mode_set--;
+1036   2          test_delsy_set = 6;
+1037   2          if(test_mode_set==0)test_mode_set = 8;
+1038   2          Buzz_Type1_Func();
+1039   2        }
+1040   1        else if(child_lock_mode_flag)
+1041   1        {
+1042   2          child_lock_delay = CHILD_LOCK_TIME;
+1043   2          if(child_lock_password_set_flag)
+1044   2          {
+1045   3            if(child_lock_password_set>0)child_lock_password_set--;
+1046   3            else child_lock_password_set = 99;
+1047   3          }
+1048   2          else
+1049   2          {
+1050   3            if(child_lock_password>0)child_lock_password--;
+1051   3            else child_lock_password = 99;
+1052   3          }
+1053   2      
+1054   2          key_release_buzz_flag = 1;
+1055   2          buzz_type = BUZZ_TYPE_1;
+1056   2        }
+1057   1        else if(on_off_flag)
+1058   1        {
+1059   2          if((mode_set==COOL_MODE)||(mode_set==HEAT_MODE))
+1060   2          {
+1061   3            if(temp_set[mode_set]>16)
+1062   3            {
+1063   4              temp_set[mode_set]--;
+1064   4              key_release_buzz_flag = 1;
+1065   4              buzz_type = BUZZ_TYPE_1;
+1066   4              if(temp_set[mode_set]==16)
+1067   4              {
+1068   5                k_key_flag = 1;
+1069   5                key_release_buzz_flag = 0;
+1070   5                buzz_enable_flag = 1;
+1071   5                buzz_type = BUZZ_TYPE_3;
+1072   5              }
+1073   4            }
+1074   3            else 
+1075   3            {
+1076   4              if(k_key_flag==0)
+1077   4              {
+1078   5                k_key_flag = 1;
+1079   5                key_release_buzz_flag = 0;
+1080   5                buzz_enable_flag = 1;
+C51 COMPILER V9.60.7.0   USER_KEY                                                          11/18/2026 15:43:29 PAGE 19  
+
+1081   5                buzz_type = BUZZ_TYPE_3;
+1082   5              }
+1083   4            }
+1084   3            eep_write_delay = 300;
+1085   3          }
+1086   2          else
+1087   2          {
+1088   3            if(key_press_flag==0)
+1089   3            {
+1090   4              if(mode_set==FAN_MODE)fan_mode_twinkle = 6;
+1091   4              if(mode_set==DRY_MODE)dry_mode_twinkle = 6;
+1092   4              buzz_enable_flag = 1;
+1093   4              buzz_type = BUZZ_TYPE_3;
+1094   4            }
+1095   3          }
+1096   2        
+1097   2        }
+1098   1      }
+1099          
+1100          /*********************************************************************************************************
+             -***************************************
+1101          
+1102          **********************************************************************************************************
+             -*********************************/
+1103          void key_eco_func(void)
+1104          {
+1105   1        if(on_off_flag==0)return;
+1106   1        
+1107   1        if((mode_set!=COOL_MODE)&&(mode_set!=HEAT_MODE))    //节电模式只在制热制冷下有效
+1108   1        {
+1109   2          if(mode_set==FAN_MODE)fan_mode_twinkle = 6;
+1110   2          if(mode_set==DRY_MODE)dry_mode_twinkle = 6;
+1111   2            buzz_enable_flag = 1;
+1112   2            buzz_type = BUZZ_TYPE_3;
+1113   2            return;
+1114   2        }
+1115   1        if(key_release_manage==0)
+1116   1        {
+1117   2          timer_off_data_buf = timer_off_data;
+1118   2          eco_flag_buf = eco_flag;
+1119   2        }
+1120   1        key_release_manage = 1;
+1121   1        if(eco_flag_buf)eco_flag_buf = 0;
+1122   1        else eco_flag_buf = 1;
+1123   1        Buzz_Type1_Func();
+1124   1      }
+1125          /*********************************************************************************************************
+             -***************************************
+1126          
+1127          **********************************************************************************************************
+             -*********************************/
+1128          void key_out_in_mode_func(void)
+1129          {
+1130   1        if(on_off_flag==0)return;
+1131   1        if( mode_set==DRY_MODE)
+1132   1        {
+1133   2           dry_mode_twinkle = 6;
+1134   2            buzz_enable_flag = 1;
+1135   2            buzz_type = BUZZ_TYPE_3;
+1136   2            return;
+1137   2        }
+1138   1        
+C51 COMPILER V9.60.7.0   USER_KEY                                                          11/18/2026 15:43:29 PAGE 20  
+
+1139   1        if(out_in_mode_flag)out_in_mode_flag = INDOOR_MODE;
+1140   1        else out_in_mode_flag = OUTDOOR_MODE;
+1141   1        Buzz_Type1_Func();
+1142   1        eep_write_delay = 300;
+1143   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =   2850    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =     18    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =     18       5
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =     24    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

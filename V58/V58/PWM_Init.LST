@@ -1,0 +1,81 @@
+C51 COMPILER V9.60.7.0   PWM_INIT                                                          11/18/2026 15:43:31 PAGE 1   
+
+
+C51 COMPILER V9.60.7.0, COMPILATION OF MODULE PWM_INIT
+OBJECT MODULE PLACED IN PWM_Init.OBJ
+COMPILER INVOKED BY: D:\Keil_v5\C51\BIN\C51.EXE PWM_Init.c OPTIMIZE(5,SPEED) BROWSE DEBUG OBJECTEXTEND TABS(2)
+
+line level    source
+
+   1          #include "user_config.h"
+   2          
+   3          #define BUZZ_OPEN  PWMCON |= 0x80;    //打开PWM使能端
+   4          
+   5          #define BUZZ_CLOSE  PWMCON &= ~0x80;    // 关闭PWM使能端
+   6          
+   7          /*****************************************************
+   8          *函数名称：void PWM_Init(void)
+   9          *函数功能：PWM初始化
+  10          *入口参数：void
+  11          *出口参数：void
+  12          *注意：周期与占空比的低2位要先写值，再写高8位
+  13          *****************************************************/
+  14          void PWM_Init(void)
+  15          { 
+  16   1        PWMCFG  = 0x00;   //设置PWM系统时钟，控制输出反向
+  17   1        PWMCFG |= 0xC0;   //设置PWM系统时钟   32分频
+  18   1        PWMCON  = 0X10;   //控制是否输出到IO口
+  19   1      //  PWMDTYA = 0xea;   //周期与PWM0/1/2占空比的低2位设置
+  20   1        PWMPRD  = 125;    //周期高8位设置 
+  21   1      //  PWMDTY0 = 0x28;     //PWM0占空比高8位设置
+  22   1      //  PWMDTY1 = 0x28;     //PWM1占空比高8位设置
+  23   1      //  PWMDTY2 = 0x28;     //PWM2占空比高8位设置
+  24   1      //  PWMDTYB = 0X00;     //PWM3/4/5周期与占空比的低2位设置  
+  25   1      //  PWMDTY3 = 0X14;     //PWM3占空比高8位设置
+  26   1      //  PWMDTY4 = 46;   //PWM4占空比高8位设置
+  27   1        PWMDTY4 = 63;   //PWM4占空比高8位设置
+  28   1      //  PWMDTY5 = 0X14;     //PWM5占空比高8位设置
+  29   1      //  PWMCON |= 0x80;   //打开PWM使能端
+  30   1      //  IE1 |= 0x02;
+  31   1      //  EA = 1;
+  32   1        PWMCON  = 0X00;   //控制是否输出到IO口
+  33   1      }
+  34          
+  35          /*
+  36          void PWM_Dead(void) //死区设置
+  37          {
+  38            PWMCFG = 0X38;    //设置PWM系统时钟，控制输出反向
+  39            PWMCON = 0X3F;    //控制是否输出到IO口
+  40            PWMDTYB |= 0X80;  //设置死区模式
+  41            PWMPRD = 0X18;    //周期高8位设置
+  42            PWMDTYA = 0XEA;   //11 10 10 10  周期与占空比低2位
+  43            PWMPRD = 0X18;    //周期与PWM0/1/2占空比的低2位设置
+  44            PWMDTY0 = 0X0C;   //PWM0占空比高8位设置
+  45            PWMDTY1 = 0X10;   //PWM1占空比高8位设置
+  46            PWMDTY2 = 0X0C;   //PWM2占空比高8位设置
+  47            PWMDTY3 = 0X00;   //死区时间设置
+  48            PWMCON |= 0X80;   //开PWM
+  49          }
+  50          */
+  51          
+  52          void PWMInt(void) interrupt 8
+  53          { 
+  54   1        P0CON = 0x80;  //设置P07为强推挽模式  
+  55   1        P07=~P07;   
+C51 COMPILER V9.60.7.0   PWM_INIT                                                          11/18/2026 15:43:31 PAGE 2   
+
+  56   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =     24    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

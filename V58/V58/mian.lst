@@ -1,0 +1,105 @@
+C51 COMPILER V9.60.7.0   MIAN                                                              11/18/2026 15:43:29 PAGE 1   
+
+
+C51 COMPILER V9.60.7.0, COMPILATION OF MODULE MIAN
+OBJECT MODULE PLACED IN mian.obj
+COMPILER INVOKED BY: D:\Keil_v5\C51\BIN\C51.EXE c\mian.c OPTIMIZE(5,SPEED) BROWSE DEBUG OBJECTEXTEND PRINT(.\mian.lst) T
+                    -ABS(2) OBJECT(mian.obj)
+
+line level    source
+
+   1           //************************************************************
+   2          //  Copyright (c) 深圳市赛元微电子有限公司
+   3          //  文件名称  : main.c
+   4          //  作者    : 
+   5          //  模块功能  : 
+   6          //  最后更正日期:
+   7          //  版本    : 
+   8          //              :  
+   9          //*************************************************************
+  10          //#include "h\SC92F8X8X_C.h"
+  11          //#include "h\data_type.h"
+  12          //#include "lib\SensorMethod.h"
+  13          
+  14          #include "user_config.h"
+  15          
+  16          
+  17          
+  18          
+  19          
+  20          /**************************************************
+  21          *函数名称：void main(void)                  
+  22          *函数功能：主函数
+  23          *入口参数：void
+  24          *出口参数：void  
+  25          **************************************************/
+  26          void main(void)
+  27          {         
+  28   1        Sys_Init();
+  29   1        Timer_Init();
+  30   1        Uart0_Init(16,2400);
+  31   1        PWM_Init();
+  32   1        //触控按键初始化
+  33   1        TouchKeyInit();
+  34   1        init_data_func();
+  35   1        eep_read_func();
+  36   1      
+  37   1      
+  38   1      
+  39   1        while(1)
+  40   1        {
+  41   2           WDTCON  = 0x10;      
+  42   2            timer_func();
+  43   2            if(timer_5ms_flag)
+  44   2            {
+  45   3              timer_5ms_flag = 0;
+  46   3              Uart_RX_Func();
+  47   3              Uart_TX_Data_Func();
+  48   3              
+  49   3            }
+  50   2            if(timer_10ms_flag)
+  51   2            {
+  52   3              timer_10ms_flag = 0;
+  53   3              key_san_func();
+  54   3              key_deal_func();
+C51 COMPILER V9.60.7.0   MIAN                                                              11/18/2026 15:43:29 PAGE 2   
+
+  55   3              led_disp_func();
+  56   3              buzz_deal_func();
+  57   3              eep_write_func();
+  58   3            }
+  59   2            if(timer_100ms_flag)
+  60   2            {
+  61   3              timer_100ms_flag = 0;
+  62   3              timer_100ms_func();
+  63   3            }
+  64   2            
+  65   2            if(timer_500ms_flag)
+  66   2            {
+  67   3              timer_500ms_flag = 0;
+  68   3              timer_500MS_func();
+  69   3            }
+  70   2            if(timer_1s_flag)
+  71   2            {
+  72   3              timer_1s_flag = 0;
+  73   3              timer_1S_func();
+  74   3              timer_off_func();
+  75   3            }
+  76   2                     
+  77   2        } 
+  78   1      }
+  79          
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    102    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

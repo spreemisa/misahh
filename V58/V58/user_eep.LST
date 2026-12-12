@@ -1,0 +1,117 @@
+C51 COMPILER V9.60.7.0   USER_EEP                                                          11/18/2026 15:43:30 PAGE 1   
+
+
+C51 COMPILER V9.60.7.0, COMPILATION OF MODULE USER_EEP
+OBJECT MODULE PLACED IN user_eep.OBJ
+COMPILER INVOKED BY: D:\Keil_v5\C51\BIN\C51.EXE user_eep.c OPTIMIZE(5,SPEED) BROWSE DEBUG OBJECTEXTEND TABS(2)
+
+line level    source
+
+   1          #include "user_config.h"
+   2          
+   3          bit write_eep_flag=0;
+   4          unsigned int xdata eep_write_delay;
+   5          unsigned char xdata eep_data_buf[20];
+   6          /*********************************************************************************************************
+             -***************************************
+   7          
+   8          **********************************************************************************************************
+             -*********************************/
+   9          void eep_write_func(void)
+  10          {
+  11   1        unsigned char i;
+  12   1        if(eep_write_delay)
+  13   1        {
+  14   2          eep_write_delay--;
+  15   2          if(eep_write_delay==0)write_eep_flag = 1;
+  16   2        }
+  17   1        if(write_eep_flag)
+  18   1        {
+  19   2          write_eep_flag = 0;
+  20   2          eep_data_buf[0] = 0xaa;
+  21   2          eep_data_buf[1] = 0x55;
+  22   2          eep_data_buf[2] = on_off_flag;
+  23   2          eep_data_buf[3] = mode_set;          //模式//
+  24   2          eep_data_buf[4] = temp_set[0];      //温度//
+  25   2          eep_data_buf[5] = temp_set[1];
+  26   2          eep_data_buf[6] = temp_set[2];
+  27   2          eep_data_buf[7] = temp_set[3];
+  28   2          
+  29   2          eep_data_buf[8] = fan_set[0];      //风速//
+  30   2          eep_data_buf[9] = fan_set[1];
+  31   2          eep_data_buf[10] = fan_set[2];
+  32   2          eep_data_buf[11] = fan_set[3];
+  33   2          
+  34   2          eep_data_buf[12] = eco_flag;
+  35   2          eep_data_buf[13] = out_in_mode_flag;
+  36   2          eep_data_buf[14] = light_set;
+  37   2          
+  38   2          
+  39   2          IAP_SectorErase(00,IapEPPROM,0x50);           //擦除EEPROM和NVR区块后才可以重新写入数据
+  40   2          
+  41   2          for(i=0;i<20;i++)
+  42   2          {
+  43   3      //      Eeprom_Write_Byte(0,i,eep_data_buf[i]);
+  44   3            IAPWrite(i,eep_data_buf[i],IapEPPROM);
+  45   3          }
+  46   2        }
+  47   1      }
+  48          
+  49          /*********************************************************************************************************
+             -***************************************
+  50          
+  51          **********************************************************************************************************
+             -*********************************/
+C51 COMPILER V9.60.7.0   USER_EEP                                                          11/18/2026 15:43:30 PAGE 2   
+
+  52          void eep_read_func(void)
+  53          {
+  54   1        unsigned char i;
+  55   1        for(i=0;i<20;i++)
+  56   1          {
+  57   2      //      eep_data_buf[i] = Eeprom_Read_Byte(0,i);
+  58   2            eep_data_buf[i] = IAPRead(i,IapEPPROM);
+  59   2          }
+  60   1          
+  61   1        if((eep_data_buf[0]==0xaa)&&(eep_data_buf[1]==0x55))
+  62   1        {
+  63   2      //    if(eep_data_buf[2])on_off_flag = 1;
+  64   2      //    else on_off_flag = 0;
+  65   2          
+  66   2          if(eep_data_buf[3]<4)mode_set = eep_data_buf[3];      //模式//
+  67   2          
+  68   2          if((eep_data_buf[4]<=30)&&(eep_data_buf[4]>=16))temp_set[0] = eep_data_buf[4];   //温度//
+  69   2          if((eep_data_buf[5]<=30)&&(eep_data_buf[5]>=16))temp_set[1] = eep_data_buf[5];
+  70   2          if((eep_data_buf[6]<=30)&&(eep_data_buf[6]>=16))temp_set[2] = eep_data_buf[6];
+  71   2          if((eep_data_buf[7]<=30)&&(eep_data_buf[7]>=16))temp_set[3] = eep_data_buf[7];
+  72   2          
+  73   2          if(eep_data_buf[8]<4)fan_set[0] = eep_data_buf[8];      //风速//
+  74   2          if(eep_data_buf[9]<4)fan_set[1] = eep_data_buf[9]; 
+  75   2          if((eep_data_buf[10]<4)&&(eep_data_buf[10]>0))fan_set[2]  = eep_data_buf[10]; 
+  76   2          if(eep_data_buf[11]<4)fan_set[3] = eep_data_buf[11]; 
+  77   2          
+  78   2      //    if(eep_data_buf[12])eco_flag = 1;
+  79   2      //    else eco_flag = 0;
+  80   2          
+  81   2          if(eep_data_buf[13])out_in_mode_flag = OUTDOOR_MODE;
+  82   2          else out_in_mode_flag = INDOOR_MODE;
+  83   2          
+  84   2          if(eep_data_buf[14]<3)light_set = eep_data_buf[14]; 
+  85   2          else light_set = 2;
+  86   2            
+  87   2        }
+  88   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    443    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =     22    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----       2
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =      1    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

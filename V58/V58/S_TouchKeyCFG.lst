@@ -1,0 +1,471 @@
+C51 COMPILER V9.60.7.0   S_TOUCHKEYCFG                                                     11/18/2026 15:43:29 PAGE 1   
+
+
+C51 COMPILER V9.60.7.0, COMPILATION OF MODULE S_TOUCHKEYCFG
+OBJECT MODULE PLACED IN S_TouchKeyCFG.obj
+COMPILER INVOKED BY: D:\Keil_v5\C51\BIN\C51.EXE lib\S_TouchKeyCFG.C OPTIMIZE(5,SPEED) BROWSE DEBUG OBJECTEXTEND PRINT(.\
+                    -S_TouchKeyCFG.lst) TABS(2) OBJECT(S_TouchKeyCFG.obj)
+
+line level    source
+
+   1          //*************************************************************************************************
+   2          //  Copyright (c)   ÉîÛÚÊÐÈüÔªÎ¢µç×Ó¹É·ÝÓÐÏÞ¹«Ë¾
+   3          //  ÎÄ¼þÃû³Æ  :  S_TouchKeyCFG.c
+   4          //  ×÷Õß    : 
+   5          //  Ä£¿é¹¦ÄÜ  :  ´¥¿Ø¼üÅäÖÃÎÄ¼þ
+   6          //  °æ±¾    :
+   7          //  ¸ü¸Ä¼ÇÂ¼  :
+   8          //  ×¢ÒâÊÂÏî  :  ÓÃ»§ÐèÒªÅäÖÃµÄÎÄ¼þÔÚS_TouchKeyCFG.hÖÐ
+   9          //  ¿â°æ±¾±ê¼Ç  : 
+  10          //************************************************************************************************
+  11          #include "lib\S_TouchKeyCFG.h"
+  12          
+  13          /**********************¿¹Ë®¸ÉÈÅÏà¹ØÉèÖÃ£¬Ò»°ã½¨ÒéÓÅÏÈ±£³ÖÄ¬ÈÏÖµ½øÐÐ¿ª·¢²âÊÔ£¬È»ºóÔÙ¸ù¾ÝÊµ¼ÊÇé¿öÊÊµ±µ÷Õû***
+             -*********************/
+  14          #define   SOCAPI_Spilled_Water_UpSpeed            3   /*È¡Öµ·¶Î§2~50£¬Ä¬ÈÏÖµÎª3£»Ò»°ãÉèÎª°´¼üÈ·ÈÏ´ÎÊý¼õ1~2£¬»ò
+             -ÕßµÈÓÚ»òÂÔ´óÓÚ°´¼üÈ·ÈÏ´ÎÊý£»È¡Öµ´óÐ¡Ö÷ÒªÈ¡¾öÓÚ´óÁ¿Ë®¸²
+  15                                                    ¸Çµ½°´¼üÇøÓòµÄËÙ¶È£¬Èç¹ûËÙ¶È¿ìÐèÒª¸ÄÐ¡£¬ËÙ¶ÈÂý¿ÉÒÔ¸Ä´ó£¬×÷ÓÃÊÇ·ÀÖ¹ÓÐË®Ê±Ìø¼ü
+             -£¬ÖµÔ½Ð¡ÓÐË®Ê±Ô½²»ÈÝÒ×Îó´¥·¢£¬
+  16                                            µ«ÊÇÒ²Ô½ÈÝÒ×³öÏÖµ±ÊÖÖ¸»ºÂý¿¿½ü´¥¿Ø°´¼üÊ±°´¼üÎÞÏìÓ¦µÄÇé¿ö*/
+  17          
+  18          #define   SOCAPI_ELIMINAT_TOP                       8     /*È¡Öµ·¶Î§6~16£¬Ä¬ÈÏÖµÎª8£»Ðè±£Ö¤ãÐÖµ*SOCAPI_ELIM
+             -INAT_TOPÐ¡ÓÚ32767£»´ú±í´ó¸ÉÈÅ¼ì²â·¶Î§£¬ÎªÉè¶¨µÄãÐÖµµÄ±¶Êý£¬
+  19                                                                            Ä¬ÈÏ±ä»¯Á¿³¬¹ýãÐÖµµÄ8±¶ÈÏÎªÊÇ¸ÉÈÅ½øÐÐÂË³
+             -ý*/
+  20          
+  21          #define   SOCAPI_Water_CNT                            400     /*È¡Öµ·¶Î§20~5000£¬Ä¬ÈÏÖµÎª400£»Ò»°ã²»ÐèÒª¸ü¸Ä
+             -*/
+  22          #define   SOCAPI_Water_DOWN               5   /*È¡Öµ·¶Î§2~7£¬Ä¬ÈÏÖµÎª5£»Ò»°ã²»ÐèÒª¸ü¸Ä*/
+  23          #define   SOCAPI_Water_UP               8   /*È¡Öµ·¶Î§4~9£¬Ä¬ÈÏÖµÎª8£»Ò»°ã²»ÐèÒª¸ü¸Ä,×¢ÒâÐè±£Ö¤SOCAPI_Water_UP>SOC
+             -API_Water_DOWN*/
+  24          /***************************************************************************************/
+  25          
+  26          
+  27          /*******************************¿âº¯Êý»ù´¡ÉèÖÃ£¬Ò»°ã²»ÐèÒª¸ü¸Ä***************************************/
+  28          #define   SOCAPI_CFG_CYCLE_CNT              32    //È¡Öµ·¶Î§10-255£¬´¥¿Ø³õÊ¼»¯Êý¾ÝÂË³ö´ÎÊý£¬ÒÔ¼°ÐÞÕýÖµ³õÊ¼»¯ÐÞÕý´
+             -ÎÊý£¬Ä¬ÈÏ32£¬È¡ÖµÔ½´ó´¥¿Ø³õÊ¼»¯Ê±¼äÔ½³¤£¬´¥¿ØÊý¾ÝÔ½ÎÈ¶¨  
+  29          #define   SOCAPI_CFG_OVERLOW_MAX_COUNT          10    //µÍ»ùÏß¸üÐÂËÙ¶ÈÉèÖÃ£¬´ú±í·¢ÉúµÍ»ùÏßºó£¬¶àÉÙÂÖ¸üÐÂÒ»´Î»ùÏß
+             -£¬¸üÐÂ²½½ønoise/2£¬ÖµÔ½Ð¡»ùÏß¸üÐÂËÙ¶ÈÔ½¿ì
+  30          #define   SOCAPI_CFG_RESET_BASELINE_CNT         10    //µÍ»ùÏß¸üÐÂ¶àÉÙ´Îºó£¬Èç¹û»¹´¦ÓÚµÍ»ùÏß×´Ì¬£¬Ö±½ÓÇ¿ÖÆ¸üÐÂ
+             -»ùÏß£¬ÖµÔ½Ð¡»ùÏß¸üÐÂËÙ¶ÈÔ½¿ì
+  31                                          //SOCAPI_CFG_OVERLOW_MAX_COUNTºÍSOCAPI_CFG_RESET_BASELINE_CNTµÄÈ¡Öµ³Ë»ý²»ÄÜ´óÓÚ255
+  32          /***************************************************************************************/
+  33          
+  34          //*************************************************************************************
+  35          //    844 ¼Ä´æÆ÷¶¨Òå
+  36          //*************************************************************************************
+  37          /*PSW*/
+  38          sfr   TK_PSW      =   0xD0; //³ÌÐò×´Ì¬×Ö
+  39          sbit  TK_CY   =   TK_PSW^7; //½øÎ»  
+  40          
+  41          //===========================================================================
+  42          //È«¾Ö±äÁ¿¶¨Òå
+  43          unsigned  char  xdata   SOCAPI_TouchKeyStatus;          //API½Ó¿Ú×´Ì¬£ºbit7-Ò»ÂÖÉ¨ÃèÍê³É±êÖ¾  1:Íê³É  0£ºÎ´Íê³É
+  44                                                //         bit6-Í¨µÀ´¥Ãþ¼ÆÊýÒç³ö±êÖ¾ 1:Òç³ö  0:Î´Òç³ö
+C51 COMPILER V9.60.7.0   S_TOUCHKEYCFG                                                     11/18/2026 15:43:29 PAGE 2   
+
+  45          //===============================================================================
+  46          //È«¾Ö±äÁ¿ÉùÃ÷£º¸ÃÇøÓò²»¿ÉÐÞ¸Ä
+  47          unsigned  int   xdata   RawData [SOCAPI_SET_TOUCHKEY_TOTAL];      
+  48          unsigned  int   xdata   BaseLine[SOCAPI_SET_TOUCHKEY_TOTAL];
+  49          
+  50          unsigned  char  xdata     HavWaterCon[SOCAPI_SET_TOUCHKEY_TOTAL];   //ÓÐË®´ÎÊý¼ÆÊý
+  51          
+  52          unsigned    int   xdata   FilterData[SOCAPI_SET_TOUCHKEY_TOTAL];                        
+  53          unsigned  char    xdata   RestAreaCnt[SOCAPI_SET_TOUCHKEY_TOTAL];       
+  54          unsigned  char    xdata   TouchCnt[SOCAPI_SET_TOUCHKEY_TOTAL];        
+  55          unsigned  char    xdata   NoTouchCnt[SOCAPI_SET_TOUCHKEY_TOTAL];        
+  56          unsigned  char  xdata   CurrentChannel[SOCAPI_SET_TOUCHKEY_TOTAL];                 
+  57          unsigned    char    xdata       LowFingerDataCnt[SOCAPI_SET_TOUCHKEY_TOTAL];
+  58          unsigned  char    xdata   FloatAreaCnt[SOCAPI_SET_TOUCHKEY_TOTAL]; 
+  59          unsigned  char  xdata       BaseLineAdjusttmp[SOCAPI_SET_TOUCHKEY_TOTAL];   
+  60          int                 xdata       DifferAccum[SOCAPI_SET_TOUCHKEY_TOTAL]; 
+  61          char              xdata   SetNoiseThreshold;
+  62          unsigned  char  xdata   ConfirmTouchCnt;
+  63          unsigned  char  xdata   MultipleDealTpye = 0; 
+  64          
+  65          //×Ô¶¨Òå±äÁ¿
+  66          unsigned  int   xdata       UpdateBaseLNum;             // µ¥¼ü³¤°´¼ÆÊýÆ÷
+  67          unsigned  int   xdata       MultipleLNum;           // ¶à°´¼ü¸ÉÈÅ¼ÆÊý
+  68          
+  69          //Íâ²¿±äÁ¿½Ó¿Ú
+  70          extern  unsigned  char  data    CurrentChannelMax;    //µ±Ç°Ñ¡ÖÐµÄkeysensorµÄ¸öÊý
+  71          extern  bit  bMultiple; //¶à°´¼ü±êÖ¾  
+  72          extern  bit  GetIsNeedUpdateBaseline(void);
+  73          extern  void SetNeedUpdateBaseline(void);
+  74          extern  unsigned long int SensorKeyFlag(void);
+  75          extern  void MultipleDeal(unsigned char CycleCnt);
+  76          extern  void TouchKey_Service(void);
+  77          
+  78          /***************µ¯»É¿â¶ÀÓÐ***************/
+  79          #define   SOCAPI_SET_CS_FUNCTION            1   //0:±íÊ¾²»½øÐÐCS²âÊÔ,1: ±íÊ¾½øÐÐCS²âÊÔ,Ä¬ÈÏ0
+  80          #define   SOCAPI_INHIBITION_ZONE              8   //ÒÖÖÆÇø¼ä%£¬ÉèÖÃ·¶Î§5-10£¬Ä¬ÈÏ7,¼´£¨7*10£©%=70% £¬Á¬Ë®Ê±¼Ó´ó¸Ã
+             -²ÎÊý,¶Ô½²»úÉèÖÃÐ¡
+  81          #define   SOCAPI_MAX_KEY_MUTIPLE            300   //¶àÉÙ´Î¸ÉÈÅ¸üÐÂ»ùÏß£¬Ä¬ÈÏ300*5=1500
+  82          #define   SOCAPI_MAX_KEY_NUM_INVALID          4   //Ç¿ÖÆ¸üÐÂ»ùÏß°´¼üÏÞÖÆ¸öÊý£¬Ä¬ÈÏ3
+  83          /****************************************/
+  84          
+  85          #define     AppType               0
+  86          #define     IsDoubleKey           1
+  87          #define     AirSeparationDistance       2
+  88          #define     CONFIRMTOUCHCNT                 3
+  89          #define     INIT_AUTO_UPDATE_TIME       4
+  90          #define     SET_KEY_CONTI_TIME              5  
+  91          #define     SET_SYNC_UPDATE         6
+  92          #define     SET_UPDATE_SPEED        7 
+  93          #define     AUTO_UPDATE_TIME            8
+  94          #define     FilteredKValue          9
+  95          #define     SET_ANTIJAM             10
+  96          #define     BAUD                    11
+  97          #define     DwellTime               12
+  98          #define     SaveTime              13
+  99          #define     NOISE                           16
+ 100          
+ 101          #define     SET_TOUCH_FREQ          0
+ 102          #define     SET_RESOLUTION          1
+ 103          #define     SET_GAIN_CFG          2
+ 104          #define     SCANTIME            3
+ 105          #define     SET_ICHA            4
+C51 COMPILER V9.60.7.0   S_TOUCHKEYCFG                                                     11/18/2026 15:43:29 PAGE 3   
+
+ 106          #define     FINGER_THRESHOLD_H          6
+ 107          #define     FINGER_THRESHOLD_L          7
+ 108          
+ 109          //**********************************************************************************  
+ 110          //                ºê¶¨Òå½Ó¿Úµ÷ÓÃ²¿·Ö                  //
+ 111          //**********************************************************************************
+ 112          unsigned  char  code        CFG_OVERLOW_MAX_COUNT = SOCAPI_CFG_OVERLOW_MAX_COUNT;
+ 113          unsigned  char  code        CFG_RESET_BASELINE_CNT = SOCAPI_CFG_RESET_BASELINE_CNT; 
+ 114          unsigned  char  code        CFG_CYCLE_CNT = SOCAPI_CFG_CYCLE_CNT;
+ 115          unsigned  char  code        Spilled_Water_UpSpeed = SOCAPI_Spilled_Water_UpSpeed;
+ 116          unsigned  char  code        ELIMINAT_TOP = SOCAPI_ELIMINAT_TOP;
+ 117          unsigned  int     code        Water_CNT = SOCAPI_Water_CNT;
+ 118          unsigned  char  code        Water_DOWN = SOCAPI_Water_DOWN;
+ 119          unsigned  char  code        Water_UP = SOCAPI_Water_UP;
+ 120          //**********************************************************************************  
+ 121          //                º¯Êý½Ó¿Úµ÷ÓÃ²¿·Ö                  //
+ 122          //**********************************************************************************
+ 123          /**************************************************
+ 124          *º¯ÊýÃû³Æ£ºunsigned int SetOneKeyPushResetTime(void) 
+ 125          *º¯Êý¹¦ÄÜ£º°´¼ü×î³¤µÄÊä³öÊ±¼ä
+ 126          *Èë¿Ú²ÎÊý£ºvoid
+ 127          *³ö¿Ú²ÎÊý£ºunsigned int SOCAPI_SET_KEY_CONTI_TIME
+ 128          *±¸×¢  £ºÕâ¸ö·µ»ØÖµµÄÉèÖÃ£¬ ÊÇ¸ù¾ÝÓÐ¶à³¤Ê±¼äÆô¶¯TouchKeyRestart£¨£©Ò»´Î
+ 129          ÀýÈç10ms Æô¶¯Ò»´Î£¬ ÄÇSOCAPI_SET_KEY_CONTI_TIME*10ms£¬³¬¹ýÊ±¼äºó´Ë°´¼üÎÞÐ§¡£
+ 130          **************************************************/
+ 131          unsigned int SetOneKeyPushResetTime(void)   
+ 132          {   
+ 133   1        return  TKCFG[SET_KEY_CONTI_TIME];
+ 134   1      }
+ 135          /**************************************************
+ 136          *º¯ÊýÃû³Æ£ºunsignedint  GetBaselineUpdateThreshold(void)
+ 137          *º¯Êý¹¦ÄÜ£º¸üÐÂËÙ¶È 
+ 138          *Èë¿Ú²ÎÊý£ºvoid
+ 139          *³ö¿Ú²ÎÊý£ºunsigned  int 
+ 140          *±¸×¢  £º
+ 141          **************************************************/
+ 142          unsigned int  GetBaselineUpdateThreshold(void)
+ 143          {
+ 144   1        return TKCFG[SET_UPDATE_SPEED]; 
+ 145   1      }
+ 146          
+ 147          /**************************************************
+ 148          *º¯ÊýÃû³Æ£ºunsigned char GetInitAutoUpdateTime(void)
+ 149          *º¯Êý¹¦ÄÜ£º³õÊ¼»¯×Ô¶¯Ð£×¼´ÎÊý
+ 150          *Èë¿Ú²ÎÊý£ºvoid
+ 151          *³ö¿Ú²ÎÊý£ºunsigned  char 
+ 152          *±¸×¢  £º
+ 153          **************************************************/
+ 154          unsigned char GetInitAutoUpdateTime(void)
+ 155          {
+ 156   1        return  TKCFG[INIT_AUTO_UPDATE_TIME];
+ 157   1      }
+ 158          /**************************************************
+ 159          *º¯ÊýÃû³Æ£ºunsigned char GetCsFunction(void)
+ 160          *º¯Êý¹¦ÄÜ£º½øÐÐCS ²âÊÔ
+ 161          *Èë¿Ú²ÎÊý£ºvoid
+ 162          *³ö¿Ú²ÎÊý£ºchar SOCAPI_SET_CS_FUNCTION
+ 163          *±¸×¢  £º
+ 164          **************************************************/
+ 165          unsigned char GetCsFunction(void)
+ 166          {
+ 167   1        return SOCAPI_SET_CS_FUNCTION; 
+C51 COMPILER V9.60.7.0   S_TOUCHKEYCFG                                                     11/18/2026 15:43:29 PAGE 4   
+
+ 168   1      }
+ 169          /**************************************************
+ 170          *º¯ÊýÃû³Æ£ºint  GetCurrFingerValue(unsigned char i)
+ 171          *º¯Êý¹¦ÄÜ£º»ñÈ¡µ±Ç°µÄfinger Öµ
+ 172          *Èë¿Ú²ÎÊý£ºunsigned char
+ 173          *³ö¿Ú²ÎÊý£ºint 
+ 174          *±¸×¢  £º
+ 175          **************************************************/
+ 176          unsigned int   GetCurrFingerValue(unsigned char i)
+ 177          { 
+ 178   1        return  TKChannelCfg[i][FINGER_THRESHOLD_H]*256+TKChannelCfg[i][FINGER_THRESHOLD_L] ;
+ 179   1      }
+ 180          
+ 181          /**************************************************
+ 182          *º¯ÊýÃû³Æ£ºunsigned char  GetScanTimeValue(unsigned char i)
+ 183          *º¯Êý¹¦ÄÜ£º»ñÈ¡µ±Ç°Í¨µÀµÄÉ¨ÃèÊ±¼ä
+ 184          *Èë¿Ú²ÎÊý£ºunsigned char
+ 185          *³ö¿Ú²ÎÊý£ºunsigned char 
+ 186          *±¸×¢  £º
+ 187          **************************************************/
+ 188          unsigned char  GetScanTimeValue(unsigned char i)
+ 189          { 
+ 190   1        return TKChannelCfg[i][SCANTIME];
+ 191   1      }
+ 192          /**************************************************
+ 193          *º¯ÊýÃû³Æ£ºunsigned char IsDoubleKeyOrSlideKey(void)
+ 194          *º¯Êý¹¦ÄÜ£º¼ì²âÊÇ·ñÊÇµ¯»É»¬Ìõ»òÕßË«¼ü
+ 195          *Èë¿Ú²ÎÊý£ºvoid
+ 196          *³ö¿Ú²ÎÊý£ºunsigned char 
+ 197          *±¸×¢  £º
+ 198          **************************************************/
+ 199          unsigned char IsDoubleKeyOrSlideKey(void)
+ 200          {
+ 201   1          return TKCFG[IsDoubleKey];
+ 202   1      }
+ 203          /**************************************************
+ 204          *º¯ÊýÃû³Æ£ºunsigned char  GetBaseLineAdjustValue(unsigned char i)
+ 205          *º¯Êý¹¦ÄÜ£º»ñÈ¡µ±Ç°Í¨µÀµÄ»ùÏßµ÷Õû
+ 206          j
+ 207          *Èë¿Ú²ÎÊý£ºunsigned char
+ 208          *³ö¿Ú²ÎÊý£ºunsigned char 
+ 209          *±¸×¢  £º
+ 210          **************************************************/
+ 211          unsigned char  GetBaseLineAdjustValue(unsigned char i)
+ 212          { 
+ 213   1           return BaseLineAdjusttmp[i]; 
+ 214   1      }
+ 215          /**************************************************
+ 216          *º¯ÊýÃû³Æ£ºunsigned char GetUpConfirmCnt(void)
+ 217          *º¯Êý¹¦ÄÜ£º¼ì²â°´¼üµ¯Æð´ÎÊý
+ 218          *Èë¿Ú²ÎÊý£ºvoid
+ 219          *³ö¿Ú²ÎÊý£º·µ»Ø°´¼üµ¯ÆðÈ·ÈÏ´ÎÊý 
+ 220          *±¸×¢  £º
+ 221          **************************************************/
+ 222          unsigned char GetUpConfirmCnt(void)
+ 223          {
+ 224   1        return ConfirmTouchCnt>>1;
+ 225   1      }
+ 226          /**************************************************
+ 227          *º¯ÊýÃû³Æ£ºunsigned char GetTKYzCnt(void)
+ 228          *º¯Êý¹¦ÄÜ£º»ñÈ¡°´¼üÒÖÖÆÈ·ÈÏ´ÎÊý
+ 229          *Èë¿Ú²ÎÊý£ºvoid
+C51 COMPILER V9.60.7.0   S_TOUCHKEYCFG                                                     11/18/2026 15:43:29 PAGE 5   
+
+ 230          *³ö¿Ú²ÎÊý£º·µ»ØÒÖÖÆ´ÎÊý 
+ 231          *±¸×¢  £º
+ 232          **************************************************/
+ 233          
+ 234          unsigned char GetTKYzCnt(void)
+ 235          {
+ 236   1        return (ConfirmTouchCnt/3);
+ 237   1      }
+ 238          
+ 239          /**************************************************
+ 240          *º¯ÊýÃû³Æ£ºint GetTKYzThreshold(unsigned char i)
+ 241          *º¯Êý¹¦ÄÜ£º»ñÈ¡°´¼üÒÖÖÆÇø¼ä
+ 242          *Èë¿Ú²ÎÊý£ºunsigned char i
+ 243          *³ö¿Ú²ÎÊý£º·µ»ØÒÖÖÆÇø¼ä
+ 244          *±¸×¢  £º
+ 245          **************************************************/
+ 246          unsigned int GetTKYzThreshold(unsigned char i)
+ 247          { 
+ 248   1        unsigned int SetFingerThresholdtmp; 
+ 249   1        
+ 250   1        SetFingerThresholdtmp = GetCurrFingerValue(i); 
+ 251   1          SetFingerThresholdtmp = SetFingerThresholdtmp*SOCAPI_INHIBITION_ZONE/10;
+ 252   1      
+ 253   1        return SetFingerThresholdtmp;
+ 254   1      }
+ 255          /**************************************************
+ 256          *º¯ÊýÃû³Æ£ºvoid CurrentSensorChoose(void)
+ 257          *º¯Êý¹¦ÄÜ£ºµ±Ç°Í¨µÀÑ¡Ôñ
+ 258          *Èë¿Ú²ÎÊý£ºvoid
+ 259          *³ö¿Ú²ÎÊý£ºvoid
+ 260          *±¸×¢  £º
+ 261          **************************************************/
+ 262          void CurrentSensorChoose(void)
+ 263          {
+ 264   1        unsigned char  data i = 0;
+ 265   1        unsigned char  data Ctk_Channel_mark = 0;
+ 266   1        unsigned long int  data  CurrentSensorKey ;      
+ 267   1        
+ 268   1        CurrentSensorKey = SOCAPI_SET_TOUCHKEY_CHANNEL; 
+ 269   1          
+ 270   1        for(i=0;i<31;i++)
+ 271   1        {
+ 272   2          CurrentSensorKey=CurrentSensorKey>>1;
+ 273   2          if(TK_CY)
+ 274   2          {
+ 275   3            CurrentChannel[Ctk_Channel_mark] = i;           //Ñ¡Ôñ´¥Ãþµ±Ç°µÄÍ¨µÀ
+ 276   3            Ctk_Channel_mark++;
+ 277   3            if(Ctk_Channel_mark >= SOCAPI_SET_TOUCHKEY_TOTAL)
+ 278   3              break;
+ 279   3          }   
+ 280   2        }
+ 281   1        CurrentChannelMax = Ctk_Channel_mark;             //µ±Ç°Ñ¡ÔñµÄ°´¼üÊý 
+ 282   1      }
+ 283          
+ 284          /**************************************************
+ 285          *º¯ÊýÃû³Æ£ºunsigned char  GetCfgMsg(unsigned char i)
+ 286          *º¯Êý¹¦ÄÜ£º»ñÈ¡Touch KEY ÅäÖÃÐÅÏ¢
+ 287          *Èë¿Ú²ÎÊý£ºvoid
+ 288          *³ö¿Ú²ÎÊý£ºint 
+ 289          *±¸×¢  £º
+ 290          **************************************************/
+ 291          unsigned char  GetCfgMsg(unsigned char i)
+C51 COMPILER V9.60.7.0   S_TOUCHKEYCFG                                                     11/18/2026 15:43:29 PAGE 6   
+
+ 292          {
+ 293   1        switch(i)
+ 294   1        { 
+ 295   2           case 0:  return TKChannelCfg[0][SET_TOUCH_FREQ];
+ 296   2           case 1:  return TKChannelCfg[0][SET_RESOLUTION];
+ 297   2           case 2:  return TKChannelCfg[0][SET_GAIN_CFG];
+ 298   2           case 3:  return GetBaseLineAdjustValue(0);//TKChannelCfg[0][SET_GAIN_CFG];
+ 299   2           case 4:  return TKCFG[SET_ANTIJAM];
+ 300   2           default:return 0;    
+ 301   2        }
+ 302   1      }
+ 303          
+ 304          /**************************************************
+ 305          *º¯ÊýÃû³Æ£ºvoid CurrentSensorChoose(void)
+ 306          *º¯Êý¹¦ÄÜ£º³õÊ¼»¯TK¼Ä´æÆ÷
+ 307          *Èë¿Ú²ÎÊý£ºvoid
+ 308          *³ö¿Ú²ÎÊý£ºvoid
+ 309          *±¸×¢  £º
+ 310          **************************************************/
+ 311          void TouchKeyCFGInit(void)
+ 312          {
+ 313   1        unsigned char  data i;
+ 314   1        ConfirmTouchCnt = TKCFG[CONFIRMTOUCHCNT];
+ 315   1        SetNoiseThreshold = TKCFG[NOISE];
+ 316   1        CurrentSensorChoose(); 
+ 317   1         for(i=0;i<CurrentChannelMax;i++)
+ 318   1        {
+ 319   2          BaseLineAdjusttmp[i] =TKChannelCfg[i][SET_ICHA];; 
+ 320   2        } 
+ 321   1        UpdateBaseLNum = 0; 
+ 322   1      }
+ 323          
+ 324          /**************************************************
+ 325          *º¯ÊýÃû³Æ£ºunsigned int TouchKeyScan(void)
+ 326          *º¯Êý¹¦ÄÜ£º¼ì²â°´¼ü½Ó¿Ú
+ 327          *Èë¿Ú²ÎÊý£ºvoid
+ 328          *³ö¿Ú²ÎÊý£º°´¼üÍ¨µÀ£¬ ·µ»ØµÄÊÇÒ»¸öint , Í¨µÀÊý
+ 329          *±¸×¢  £º1,  µ÷ÓÃ´¥¿Ø¿â¼ì²âº¯ÊýSensorKeyFlag()
+ 330                 2,  ·ÖÎöµÃ³ö16¸öÍ¨µÀ£¬ÄÄ¸öÍ¨µÀÓÐ°´ÏÂ£¬°´ÏÂbit Î»ÉèÖÃÎª1£¬·ñÔòÎª0
+ 331                 3,  ¼ì²âÊÇ·ñÐèÒªÁ¢¼´¸üÐÂbaseline:  ´óÓÚMAX_KEY_RESET_BASELINE ¸ö°´¼ü°´ÏÂÊ±Á¢¼´¸üÐÂbaseline
+ 332                 4,  Ë«¼ü»òÕßµ¥¼ü°´ÏÂÊ±£¬ Ê±¼ä´óÓÚSetOneKeyPushResetTime()½á¹ûÊ±¸üÐÂbaseline 
+ 333          **************************************************/
+ 334          unsigned long int TouchKeyScan(void)
+ 335          {
+ 336   1        unsigned char data t;
+ 337   1          unsigned char data MultipleCnt = 0;//°´¼ü¼ÆÊý
+ 338   1        unsigned long int data Keyvalue ; 
+ 339   1        unsigned long int data KeyData = 0;   
+ 340   1        
+ 341   1        if(GetIsNeedUpdateBaseline() == 0)        //¼ì²âÊÇ·ñÐèÒª¸üÐÂbaseline 
+ 342   1        {
+ 343   2          Keyvalue = SensorKeyFlag();         //SensorÅÐ¶Ï, ÕâÀïÈç¹ûbMultiple = 1 ±íÊ¾ÖÐ¼äÓÐ¸ÉÈÅ   //·ÖÎö°´¼ü£¬µÃ³ö±ê×¼
+             -µÄ16Í¨µÀbit Î»                                     
+ 344   2          for(t=0;t<CurrentChannelMax;t++)
+ 345   2          {
+ 346   3            Keyvalue = Keyvalue>>1;
+ 347   3            if(TK_CY)
+ 348   3            {
+ 349   4              KeyData |= ((unsigned long int)0x01 << (CurrentChannel[t]));              
+ 350   4              MultipleCnt++;              
+ 351   4            }
+ 352   3          }                
+C51 COMPILER V9.60.7.0   S_TOUCHKEYCFG                                                     11/18/2026 15:43:29 PAGE 7   
+
+ 353   2          if(MultipleCnt >= 2)                    //½øÈë¶à°´¼ü´¦Àí
+ 354   2          {     
+ 355   3            bMultiple = 1;      
+ 356   3            if(MultipleCnt >= SOCAPI_MAX_KEY_NUM_INVALID)
+ 357   3            {
+ 358   4              SetNeedUpdateBaseline();              // Á¢¼´¸üÐÂbaseline ,ÀýÈçÑÇ¿ËÁ¦°å¸ÇÉÏÈ¥
+ 359   4            }
+ 360   3            else
+ 361   3            {         
+ 362   4              if(IsDoubleKeyOrSlideKey())
+ 363   4              {
+ 364   5                bMultiple = 0;
+ 365   5              }          
+ 366   4            }     
+ 367   3          }     
+ 368   2      
+ 369   2          if(bMultiple == 0)              //½øÈë°´¼üÅÐ¶Ï
+ 370   2          {   
+ 371   3            if(KeyData != 0x0)              //µ¥¸ö°´¼ü´ïµ½¶à³¤Ê±¼ä¾Íupdate baseline ,ËÉÊÖ¼ì²â
+ 372   3            {     
+ 373   4              UpdateBaseLNum++; 
+ 374   4            }
+ 375   3            else  
+ 376   3            {
+ 377   4              UpdateBaseLNum = 0;   
+ 378   4            } 
+ 379   3          } 
+ 380   2          else
+ 381   2          {   
+ 382   3              //¿¼ÂÇ»ùÏß¸üÐÂ    
+ 383   3            MultipleLNum++; 
+ 384   3            KeyData = 0x00;
+ 385   3          }
+ 386   2      
+ 387   2          if(UpdateBaseLNum >= SetOneKeyPushResetTime())    //°´¼ü³¬³ö×î³¤Êä³öÊ±¼ä¸üÐÂ»ùÏß
+ 388   2          {
+ 389   3            SetNeedUpdateBaseline(); 
+ 390   3            UpdateBaseLNum = 0;
+ 391   3          }
+ 392   2              
+ 393   2          if(MultipleLNum >SOCAPI_MAX_KEY_MUTIPLE)      //¸ÉÈÅ¼ÆÊý´óÓÚ×î´ó¼ÆÊý¸üÐÂ»ùÏß
+ 394   2          {
+ 395   3            SetNeedUpdateBaseline(); 
+ 396   3            MultipleDealTpye = 1; 
+ 397   3            MultipleLNum = 0;
+ 398   3          }  
+ 399   2        }     
+ 400   1        else
+ 401   1        {
+ 402   2          MultipleDeal(TKCFG[AUTO_UPDATE_TIME]);                    //»ùÏß¸´Î»´¦Àí
+ 403   2        }  
+ 404   1        
+ 405   1        return KeyData;
+ 406   1      }
+ 407          
+ 408          /**************************************************
+ 409          *º¯ÊýÃû³Æ£ºvoid CTK_ISR(void) interrupt 11
+ 410          *º¯Êý¹¦ÄÜ£º´¥ÃþÖÐ¶Ï·þÎñº¯Êý
+ 411          *Èë¿Ú²ÎÊý£ºvoid
+ 412          *³ö¿Ú²ÎÊý£ºvoid
+ 413          *±¸×¢  £º
+ 414          **************************************************/
+C51 COMPILER V9.60.7.0   S_TOUCHKEYCFG                                                     11/18/2026 15:43:29 PAGE 8   
+
+ 415          void CTK_ISR(void) interrupt  11
+ 416          {
+ 417   1         TouchKey_Service();
+ 418   1      }
+ 419          
+ 420          
+ 421          
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    715    ----
+   CONSTANT SIZE    =    115    ----
+   XDATA SIZE       =    152    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----      13
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

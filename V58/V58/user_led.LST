@@ -1,0 +1,907 @@
+C51 COMPILER V9.60.7.0   USER_LED                                                          11/18/2026 15:43:30 PAGE 1   
+
+
+C51 COMPILER V9.60.7.0, COMPILATION OF MODULE USER_LED
+OBJECT MODULE PLACED IN user_led.OBJ
+COMPILER INVOKED BY: D:\Keil_v5\C51\BIN\C51.EXE user_led.c OPTIMIZE(5,SPEED) BROWSE DEBUG OBJECTEXTEND TABS(2)
+
+line level    source
+
+   1          #include "user_config.h"
+   2          
+   3          bit twinkle_1Hz_Flag;
+   4          
+   5          unsigned char xdata led_disp_buf[8];
+   6          
+   7          /*********************************************************************************************************
+             -***************************************
+   8          
+   9          **********************************************************************************************************
+             -*********************************/
+  10          void led_disp_func(void)
+  11          {
+  12   1        unsigned char i;
+  13   1        for(i=0;i<8;i++)
+  14   1        {
+  15   2          led_disp_buf[i] = 0x00;
+  16   2        }
+  17   1        
+  18   1        if(factory_mode_flag)     //出厂检查模式//
+  19   1        {
+  20   2          led_factory_mode_disp_func();
+  21   2          led_data_refresh_func();
+  22   2          return;
+  23   2        }
+  24   1        
+  25   1          if(client_test_mode)     //客户出厂检查模式//
+  26   1        {
+  27   2          led_client_test_mode_disp_func();
+  28   2          led_data_refresh_func();
+  29   2          return;
+  30   2        }
+  31   1        
+  32   1        if(child_lock_mode_flag)   //童锁设定模式显示//
+  33   1        {
+  34   2          Led_ChildLock_Mode_Disp_Func();
+  35   2          led_data_refresh_func();
+  36   2          return;
+  37   2        }
+  38   1        
+  39   1        if(RX_0X8001_ADDR_BUF[8])DISP_LED16;     //水泵连接信号//
+  40   1      
+  41   1        if(test_flag)           //主板检查模式显示//
+  42   1        {
+  43   2          disp_numner_1and2(test_mode_set);
+  44   2          led_data_refresh_func();
+  45   2          return;
+  46   2        }
+  47   1        
+  48   1        if(Error_Query_flag)    //故障代码查询//
+  49   1        {
+  50   2          Error_Query_Disp_Func();
+  51   2          led_data_refresh_func();
+  52   2          return;
+  53   2        }
+C51 COMPILER V9.60.7.0   USER_LED                                                          11/18/2026 15:43:30 PAGE 2   
+
+  54   1        
+  55   1        
+  56   1        if(Eeror_Code)                       //错误代码显示//
+  57   1        {
+  58   2          Eeror_Code_Disp_Func(Eeror_Code);    //故障显示//
+  59   2          led_data_refresh_func();
+  60   2          return;
+  61   2        }
+  62   1      
+  63   1        if(k_child_lock_flag)             //童锁键按下显示//
+  64   1        {
+  65   2          if(twinkle_1Hz_Flag){DISP_LED32 DISP_LED33 }
+  66   2        } 
+  67   1        else if(child_lock_flag)         //童锁模式下显示//
+  68   1        {
+  69   2      
+  70   2          if(child_lock_twinkle)
+  71   2          {
+  72   3            if(child_lock_twinkle%2){DISP_LED32 DISP_LED33 }
+  73   3          }
+  74   2          else 
+  75   2          {
+  76   3            DISP_LED32 DISP_LED33                              //   if(disp_on_off_flag)led_temp_disp_func();
+  77   3          }
+  78   2        }
+  79   1        if(Dry_Mode_Flag)       //干燥模式//
+  80   1        {
+  81   2          Dry_Mode_Disp_Func();
+  82   2          led_data_refresh_func();
+  83   2          return;
+  84   2        }
+  85   1        if(on_off_flag)
+  86   1        {
+  87   2            led_temp_disp_func();
+  88   2            led_eco_disp_func();
+  89   2            led_timer_off_disp_func();
+  90   2            led_fan_disp_func();
+  91   2            led_mode_disp_func();
+  92   2            led_out_in_mode_disp_func();
+  93   2        }
+  94   1      
+  95   1        
+  96   1        led_data_refresh_func();
+  97   1      }
+  98          
+  99          /*********************************************************************************************************
+             -***************************************
+ 100          故障代码查询显示
+ 101          **********************************************************************************************************
+             -*********************************/
+ 102          void Error_Query_Disp_Func(void)
+ 103          {
+ 104   1        static unsigned char Disp_Delay=0;
+ 105   1        
+ 106   1        
+ 107   1          if(Error_Query_Data==0){DISP_LED3;}
+ 108   1          else if(Error_Query_Data==1){DISP_LED4;}
+ 109   1          else {DISP_LED7;}
+ 110   1          
+ 111   1          if(Eeror_Disp_Flag==0)
+ 112   1          {
+ 113   2            Eeror_Disp_Flag = 1;
+C51 COMPILER V9.60.7.0   USER_LED                                                          11/18/2026 15:43:30 PAGE 3   
+
+ 114   2            Disp_Delay = 100;
+ 115   2            Eeror_Timer_Refresh = 1;
+ 116   2          }
+ 117   1          
+ 118   1          if(Disp_Delay)Disp_Delay--;
+ 119   1          else if(Eeror_Code)Eeror_Code_Disp_Func(Eeror_Code);    //故障显示//
+ 120   1          else {DISP_NUMBER_1G DISP_NUMBER_2G}
+ 121   1      }
+ 122          /*********************************************************************************************************
+             -***************************************
+ 123          故障代码显示
+ 124          **********************************************************************************************************
+             -*********************************/
+ 125          void Eeror_Code_Disp_Func(unsigned char value)
+ 126          {
+ 127   1        static unsigned int temp = 0,old_value=0;
+ 128   1        
+ 129   1        
+ 130   1        if((value==0X11)&&(Error_Query_flag==0))
+ 131   1        {
+ 132   2          buzz_enable_flag = 1;
+ 133   2          buzz_type = BUZZ_TYPE_5;
+ 134   2        }
+ 135   1      
+ 136   1        
+ 137   1        if((old_value!=value)||(Eeror_Timer_Refresh))
+ 138   1        {
+ 139   2          old_value = value;
+ 140   2          Eeror_Timer_Refresh = 0;
+ 141   2          temp = 0;
+ 142   2        }
+ 143   1        if(value)
+ 144   1        {
+ 145   2          temp++;
+ 146   2          if(temp>=300)temp = 0;
+ 147   2          if((temp>=50)&&(temp<150))
+ 148   2          {   
+ 149   3            switch(value)
+ 150   3            {
+ 151   4              case 0x75:
+ 152   4              case 0x92:
+ 153   4              case 0x90:
+ 154   4              case 0x38:
+ 155   4              case 0x53:
+ 156   4              case 0x74:
+ 157   4              case 0x56:
+ 158   4              case 0x36:
+ 159   4              case 0x3a:
+ 160   4                disp_number2_F();
+ 161   4                break;
+ 162   4              
+ 163   4              case 0x94:
+ 164   4              case 0xc0:
+ 165   4              case 0x9A:
+ 166   4              case 0x45:
+ 167   4              case 0x48:
+ 168   4              case 0x16:
+ 169   4              case 0x29:
+ 170   4              case 0x66:
+ 171   4              case 0x49:
+ 172   4              case 0x24:
+ 173   4              case 0x15:
+C51 COMPILER V9.60.7.0   USER_LED                                                          11/18/2026 15:43:30 PAGE 4   
+
+ 174   4              case 0x37:
+ 175   4        //      case 0x15:
+ 176   4                disp_number2_H();
+ 177   4                break;
+ 178   4              case 0x10:
+ 179   4              case 0x11:
+ 180   4                disp_number2_U();     //disp_number2_H();
+ 181   4                break;
+ 182   4              
+ 183   4              
+ 184   4            }
+ 185   3          }
+ 186   2          else if(temp>=200)
+ 187   2          {
+ 188   3      
+ 189   3      
+ 190   3            switch(value)
+ 191   3            {
+ 192   4              case 0x75:
+ 193   4                disp_numner_1and2(99);
+ 194   4              break;
+ 195   4              case 0x92:
+ 196   4                disp_numner_1and2(90);
+ 197   4              break;
+ 198   4              case 0x94:
+ 199   4                disp_numner_1and2(11);
+ 200   4              break;
+ 201   4              case 0xC0:
+ 202   4                disp_numner_1and2(96);
+ 203   4              break;
+ 204   4              case 0x9A:
+ 205   4                disp_numner_1and2(33);
+ 206   4              break;
+ 207   4              case 0x45:
+ 208   4                disp_numner_1and2(15);
+ 209   4              break;
+ 210   4              case 0x48:
+ 211   4                disp_numner_1and2(16);
+ 212   4              break;
+ 213   4              case 0x90:
+ 214   4                disp_numner_1and2(91);
+ 215   4              break;
+ 216   4              case 0x16:
+ 217   4                disp_numner_1and2(19);
+ 218   4              break;
+ 219   4              case 0x29:
+ 220   4                disp_numner_1and2(14);
+ 221   4              break;
+ 222   4              case 0x10:
+ 223   4                disp_numner_1and2(15);
+ 224   4              break;
+ 225   4              case 0x11:
+ 226   4                disp_numner_1and2(16);
+ 227   4              break;
+ 228   4              case 0x66:
+ 229   4                disp_numner_1and2(28);
+ 230   4              break;
+ 231   4              case 0x49:
+ 232   4                disp_numner_1and2(27);
+ 233   4              break;
+ 234   4              case 0x24:
+ 235   4                disp_numner_1and2(23);
+C51 COMPILER V9.60.7.0   USER_LED                                                          11/18/2026 15:43:30 PAGE 5   
+
+ 236   4              break;
+ 237   4              case 0x38:
+ 238   4                disp_numner_1and2(98);
+ 239   4              break;
+ 240   4              case 0x53:
+ 241   4                disp_numner_1and2(97);
+ 242   4              break;
+ 243   4              case 0x74:
+ 244   4                disp_numner_1and2(96);
+ 245   4              break;
+ 246   4              case 0x56:
+ 247   4                disp_numner_1and2(95);
+ 248   4              break;
+ 249   4              case 0x36:
+ 250   4                disp_numner_1and2(93);
+ 251   4              break;
+ 252   4              case 0x3a:
+ 253   4                disp_numner_1and2(11);
+ 254   4              break;
+ 255   4              case 0x15:
+ 256   4                disp_numner_1and2(98);
+ 257   4              break;
+ 258   4              case 0x37:
+ 259   4                disp_numner_1and2(97);
+ 260   4              break;
+ 261   4      //        case 0x15:
+ 262   4      //          disp_numner_1and2(99);
+ 263   4      //        break;
+ 264   4            }
+ 265   3          }
+ 266   2        }
+ 267   1        else 
+ 268   1        {
+ 269   2          temp = 0;
+ 270   2        }
+ 271   1      }
+ 272          /*********************************************************************************************************
+             -***************************************
+ 273          干燥模式
+ 274          **********************************************************************************************************
+             -*********************************/
+ 275          void Dry_Mode_Disp_Func(void)
+ 276          {
+ 277   1        static unsigned int temp = 0;
+ 278   1        if(Eeror_Code){temp = 0;return;}
+ 279   1        
+ 280   1        temp++;
+ 281   1        if(temp>=400)temp = 0;
+ 282   1        
+ 283   1          DISP_LED45    //室内 室外
+ 284   1          DISP_LED44
+ 285   1        
+ 286   1        DISP_LED42 //自动
+ 287   1        
+ 288   1        if((temp<=200)||(RX_0X8001_ADDR_BUF[9]==0xffff))
+ 289   1        {
+ 290   2          DISP_NUMBER1_C
+ 291   2          DISP_NUMBER2_L
+ 292   2          if(RX_0X8001_ADDR_BUF[9]==0xffff)temp = 0;
+ 293   2        }
+ 294   1        else 
+ 295   1        {
+C51 COMPILER V9.60.7.0   USER_LED                                                          11/18/2026 15:43:30 PAGE 6   
+
+ 296   2          if(RX_0X8001_ADDR_BUF[9]%60==0)
+ 297   2          {
+ 298   3            disp_numner_1(RX_0X8001_ADDR_BUF[9]/60);
+ 299   3          }
+ 300   2          else 
+ 301   2          {
+ 302   3            disp_numner_1((RX_0X8001_ADDR_BUF[9]/60)+1);
+ 303   3          }
+ 304   2          DISP_NUMBER2_h
+ 305   2        }
+ 306   1      
+ 307   1        
+ 308   1      }
+ 309          /*********************************************************************************************************
+             -***************************************
+ 310          
+ 311          **********************************************************************************************************
+             -*********************************/
+ 312          void Led_ChildLock_Mode_Disp_Func(void)
+ 313          {
+ 314   1        if(twinkle_1Hz_Flag){DISP_LED32 DISP_LED33}
+ 315   1        
+ 316   1        if(child_lock_password_set_flag)
+ 317   1        {
+ 318   2          if(twinkle_1Hz_Flag||key_press_flag)
+ 319   2          {
+ 320   3            disp_numner_1and2(child_lock_password_set);
+ 321   3          }
+ 322   2        }
+ 323   1        else
+ 324   1        {
+ 325   2          if(twinkle_1Hz_Flag||key_press_flag)
+ 326   2          {
+ 327   3            disp_numner_1and2(child_lock_password);
+ 328   3          }
+ 329   2        }
+ 330   1      //  if(child_lock_flag)
+ 331   1      //  {
+ 332   1      //    if(twinkle_1Hz_Flag||key_press_flag)
+ 333   1      //    {
+ 334   1      //      disp_numner_1and2(child_lock_password);
+ 335   1      //    }
+ 336   1      //  }
+ 337   1      //  else 
+ 338   1      //  {
+ 339   1      //    if(twinkle_1Hz_Flag||key_press_flag)
+ 340   1      //    {
+ 341   1      //      disp_numner_1and2(child_lock_password_set);
+ 342   1      //    }
+ 343   1      //  }
+ 344   1        
+ 345   1      }
+ 346          /*********************************************************************************************************
+             -***************************************
+ 347          
+ 348          **********************************************************************************************************
+             -*********************************/
+ 349          void led_client_test_mode_disp_func(void)
+ 350          {
+ 351   1        
+ 352   1        if(client_test_disp_buf[1])DISP_LED40   //节能//
+ 353   1        
+C51 COMPILER V9.60.7.0   USER_LED                                                          11/18/2026 15:43:30 PAGE 7   
+
+ 354   1        if(client_test_disp_buf[2]==3){DISP_LED41  DISP_LED2  DISP_LED1}  //定时//
+ 355   1        else if(client_test_disp_buf[2]==2){DISP_LED2  DISP_LED1}
+ 356   1        else if(client_test_disp_buf[2]==1){ DISP_LED1}
+ 357   1        
+ 358   1        if(client_test_disp_buf[3]==4){DISP_LED42 DISP_LED3 DISP_LED4 DISP_LED7}   //风量//
+ 359   1        else if(client_test_disp_buf[3]==3){DISP_LED3 DISP_LED4 DISP_LED7}
+ 360   1        else if(client_test_disp_buf[3]==2){DISP_LED4 DISP_LED7}
+ 361   1        else if(client_test_disp_buf[3]==1){DISP_LED7}
+ 362   1        
+ 363   1        if(client_test_disp_buf[4]==4){DISP_LED43 DISP_LED5 DISP_LED6 DISP_LED46}   //模式//
+ 364   1        else if(client_test_disp_buf[4]==3){DISP_LED5 DISP_LED6 DISP_LED46}
+ 365   1        else if(client_test_disp_buf[4]==2){DISP_LED6 DISP_LED46}
+ 366   1        else if(client_test_disp_buf[4]==1){DISP_LED46}
+ 367   1         
+ 368   1        if(client_test_disp_buf[5]==2){DISP_LED44  DISP_LED45}    //室内外模式//
+ 369   1        else if(client_test_disp_buf[5]==1){ DISP_LED45}
+ 370   1        
+ 371   1        if(client_test_disp_buf[6]==7){DISP_NUMBER_1A DISP_NUMBER_1B DISP_NUMBER_1C DISP_NUMBER_1D DISP_NUMBER_1E
+             - DISP_NUMBER_1F DISP_NUMBER_1G}     //温度减//
+ 372   1        else if(client_test_disp_buf[6]==6){DISP_NUMBER_1A DISP_NUMBER_1B DISP_NUMBER_1C DISP_NUMBER_1D DISP_NUMB
+             -ER_1E DISP_NUMBER_1F}
+ 373   1        else if(client_test_disp_buf[6]==5){DISP_NUMBER_1A DISP_NUMBER_1B DISP_NUMBER_1C DISP_NUMBER_1D DISP_NUMB
+             -ER_1E}
+ 374   1        else if(client_test_disp_buf[6]==4){DISP_NUMBER_1A DISP_NUMBER_1B DISP_NUMBER_1C DISP_NUMBER_1D}
+ 375   1        else if(client_test_disp_buf[6]==3){DISP_NUMBER_1A DISP_NUMBER_1B DISP_NUMBER_1C}
+ 376   1        else if(client_test_disp_buf[6]==2){DISP_NUMBER_1A DISP_NUMBER_1B}
+ 377   1        else if(client_test_disp_buf[6]==1){DISP_NUMBER_1A}
+ 378   1        
+ 379   1        if(client_test_disp_buf[7]==7){DISP_NUMBER_2A DISP_NUMBER_2B DISP_NUMBER_2C DISP_NUMBER_2D DISP_NUMBER_2E
+             - DISP_NUMBER_2F DISP_NUMBER_2G}    //温度加//
+ 380   1        else if(client_test_disp_buf[7]==6){DISP_NUMBER_2A DISP_NUMBER_2B DISP_NUMBER_2C DISP_NUMBER_2D DISP_NUMB
+             -ER_2E DISP_NUMBER_2F}
+ 381   1        else if(client_test_disp_buf[7]==5){DISP_NUMBER_2A DISP_NUMBER_2B DISP_NUMBER_2C DISP_NUMBER_2D DISP_NUMB
+             -ER_2E}
+ 382   1        else if(client_test_disp_buf[7]==4){DISP_NUMBER_2A DISP_NUMBER_2B DISP_NUMBER_2C DISP_NUMBER_2D}
+ 383   1        else if(client_test_disp_buf[7]==3){DISP_NUMBER_2A DISP_NUMBER_2B DISP_NUMBER_2C}
+ 384   1        else if(client_test_disp_buf[7]==2){DISP_NUMBER_2A DISP_NUMBER_2B}
+ 385   1        else if(client_test_disp_buf[7]==1){DISP_NUMBER_2A}
+ 386   1        
+ 387   1        if(client_test_disp_buf[8]==3){DISP_LED32 DISP_LED33  DISP_LED16 DISP_LED8 DISP_LED9}    //LED亮度//
+ 388   1        else if(client_test_disp_buf[8]==2){DISP_LED16 DISP_LED8 DISP_LED9}
+ 389   1        else if(client_test_disp_buf[8]==1){DISP_LED8 DISP_LED9}
+ 390   1        
+ 391   1        
+ 392   1        
+ 393   1        
+ 394   1      //  
+ 395   1      //  if(client_test_key_value==100)
+ 396   1      //  {
+ 397   1      //    disp_numner_1and2(88);     //版本号//
+ 398   1      //  }
+ 399   1      //  else if((client_test_disp_value!=0)&&(odd_even_flag!=0))
+ 400   1      //  {
+ 401   1      //    if(client_test_key_value==1)  //节能//
+ 402   1      //    {
+ 403   1      //      if(client_test_disp_value%2)DISP_LED40   
+ 404   1      //    }
+ 405   1      //    else if(client_test_key_value==2)   //定时//
+ 406   1      //    {
+ 407   1      //      if((client_test_disp_value%3)==1)DISP_LED41   
+ 408   1      //      else if((client_test_disp_value%3)==2)DISP_LED2
+ 409   1      //      else DISP_LED1
+C51 COMPILER V9.60.7.0   USER_LED                                                          11/18/2026 15:43:30 PAGE 8   
+
+ 410   1      //    }
+ 411   1      //    else if(client_test_key_value==3)   //风量//
+ 412   1      //    {
+ 413   1      //      if((client_test_disp_value%4)==1)DISP_LED42   
+ 414   1      //      else if((client_test_disp_value%4)==2)DISP_LED3
+ 415   1      //        else if((client_test_disp_value%4)==3)DISP_LED4
+ 416   1      //      else DISP_LED7
+ 417   1      //    }
+ 418   1      //    else if(client_test_key_value==4)   //模式//
+ 419   1      //    {
+ 420   1      //      if((client_test_disp_value%4)==1)DISP_LED43   
+ 421   1      //      else if((client_test_disp_value%4)==2)DISP_LED5
+ 422   1      //        else if((client_test_disp_value%4)==3)DISP_LED6
+ 423   1      //      else DISP_LED46
+ 424   1      //    }
+ 425   1      //    else if(client_test_key_value==5)   //室内外模式//
+ 426   1      //    {
+ 427   1      //      if((client_test_disp_value%2)==1)DISP_LED44   
+ 428   1      //      else DISP_LED45
+ 429   1      //    }
+ 430   1      //    else if(client_test_key_value==6)   //温度减//
+ 431   1      //    {
+ 432   1      //      if((client_test_disp_value%7)==1){DISP_NUMBER_1A}
+ 433   1      //      else if((client_test_disp_value%7)==2){DISP_NUMBER_1A DISP_NUMBER_1B}
+ 434   1      //      else if((client_test_disp_value%7)==3){DISP_NUMBER_1A DISP_NUMBER_1B DISP_NUMBER_1C}
+ 435   1      //      else if((client_test_disp_value%7)==4){DISP_NUMBER_1A DISP_NUMBER_1B DISP_NUMBER_1C DISP_NUMBER_1D}
+ 436   1      //      else if((client_test_disp_value%7)==5){DISP_NUMBER_1A DISP_NUMBER_1B DISP_NUMBER_1C DISP_NUMBER_1D DI
+             -SP_NUMBER_1E}
+ 437   1      //      else if((client_test_disp_value%7)==6){DISP_NUMBER_1A DISP_NUMBER_1B DISP_NUMBER_1C DISP_NUMBER_1D DI
+             -SP_NUMBER_1E DISP_NUMBER_1F}
+ 438   1      //      else {DISP_NUMBER_1A DISP_NUMBER_1B DISP_NUMBER_1C DISP_NUMBER_1D DISP_NUMBER_1E DISP_NUMBER_1F DISP_
+             -NUMBER_1G}
+ 439   1      //    }
+ 440   1      //    else if(client_test_key_value==7)   //温度加//
+ 441   1      //    {
+ 442   1      //      if((client_test_disp_value%7)==1){DISP_NUMBER_2A}
+ 443   1      //      else if((client_test_disp_value%7)==2){DISP_NUMBER_2A DISP_NUMBER_2B}
+ 444   1      //      else if((client_test_disp_value%7)==3){DISP_NUMBER_2A DISP_NUMBER_2B DISP_NUMBER_2C}
+ 445   1      //      else if((client_test_disp_value%7)==4){DISP_NUMBER_2A DISP_NUMBER_2B DISP_NUMBER_2C DISP_NUMBER_2D}
+ 446   1      //      else if((client_test_disp_value%7)==5){DISP_NUMBER_2A DISP_NUMBER_2B DISP_NUMBER_2C DISP_NUMBER_2D DI
+             -SP_NUMBER_2E}
+ 447   1      //      else if((client_test_disp_value%7)==6){DISP_NUMBER_2A DISP_NUMBER_2B DISP_NUMBER_2C DISP_NUMBER_2D DI
+             -SP_NUMBER_2E DISP_NUMBER_2F}
+ 448   1      //      else {DISP_NUMBER_2A DISP_NUMBER_2B DISP_NUMBER_2C DISP_NUMBER_2D DISP_NUMBER_2E DISP_NUMBER_2F DISP_
+             -NUMBER_2G}
+ 449   1      //    }
+ 450   1      //    else if(client_test_key_value==8)   //LED亮度//
+ 451   1      //    {
+ 452   1      //      if((client_test_disp_value%3)==0){DISP_LED32 DISP_LED33 }    //童锁
+ 453   1      //      else if((client_test_disp_value%3)==1){DISP_LED16;}     //水泵连接信号//
+ 454   1      //      else {DISP_LED8 DISP_LED9}    //温度
+ 455   1      //    }
+ 456   1      //  }
+ 457   1      }
+ 458          /*********************************************************************************************************
+             -***************************************
+ 459          
+ 460          **********************************************************************************************************
+             -*********************************/
+ 461          void led_factory_mode_disp_func(void)
+ 462          {
+ 463   1        if(factory_mode_data==0)
+C51 COMPILER V9.60.7.0   USER_LED                                                          11/18/2026 15:43:30 PAGE 9   
+
+ 464   1        {
+ 465   2          disp_numner_1and2(VERSION);     //版本号//
+ 466   2        }
+ 467   1        else 
+ 468   1        {
+ 469   2          if(factory_mode_data==1) DISP_LED40
+ 470   2          else if(factory_mode_data==2){DISP_LED1 DISP_LED2 DISP_LED41}
+ 471   2          else if(factory_mode_data==3){DISP_LED3 DISP_LED4 DISP_LED7 DISP_LED42}
+ 472   2          else if(factory_mode_data==4){DISP_LED5 DISP_LED6 DISP_LED43 DISP_LED46}
+ 473   2          else if(factory_mode_data==5){DISP_LED45 DISP_LED44}
+ 474   2          else if(factory_mode_data==6){DISP_LED32 DISP_LED33 }    //童锁
+ 475   2          else if(factory_mode_data==7){DISP_LED16;}     //水泵连接信号//
+ 476   2          else if(factory_mode_data==8){DISP_LED8 DISP_LED9}    //温度
+ 477   2          
+ 478   2          if(factory_mode_data==9)
+ 479   2          {
+ 480   3            if(factory_mode_message==0x55)DISP_LED40
+ 481   3          } 
+ 482   2          
+ 483   2          
+ 484   2          disp_numner_1(factory_mode_data);
+ 485   2          disp_numner_2(factory_mode_data);
+ 486   2        }
+ 487   1      }
+ 488          /*********************************************************************************************************
+             -***************************************
+ 489          
+ 490          **********************************************************************************************************
+             -*********************************/
+ 491          
+ 492          void led_out_in_mode_disp_func(void)
+ 493          {
+ 494   1        if( mode_set==DRY_MODE)return;
+ 495   1        if(out_in_mode_flag==INDOOR_MODE)
+ 496   1          {
+ 497   2            DISP_LED45 
+ 498   2            }
+ 499   1        else
+ 500   1        {
+ 501   2          DISP_LED44
+ 502   2        }   
+ 503   1      }
+ 504          /*********************************************************************************************************
+             -***************************************
+ 505          
+ 506          **********************************************************************************************************
+             -*********************************/
+ 507          void led_mode_disp_func(void)
+ 508          {
+ 509   1      
+ 510   1        if(mode_set==COOL_MODE)DISP_LED43
+ 511   1        else if(mode_set==HEAT_MODE)DISP_LED5
+ 512   1        else if(mode_set==FAN_MODE)
+ 513   1         {
+ 514   2         if(fan_mode_twinkle)
+ 515   2           {
+ 516   3           if(fan_mode_twinkle%2)DISP_LED6
+ 517   3           }
+ 518   2           else
+ 519   2           {
+ 520   3             DISP_LED6
+ 521   3           }
+C51 COMPILER V9.60.7.0   USER_LED                                                          11/18/2026 15:43:30 PAGE 10  
+
+ 522   2         }
+ 523   1        else if(mode_set==DRY_MODE)
+ 524   1        {
+ 525   2           if(dry_mode_twinkle)
+ 526   2           {
+ 527   3           if(dry_mode_twinkle%2)DISP_LED46
+ 528   3           }
+ 529   2           else
+ 530   2           {
+ 531   3             DISP_LED46
+ 532   3           }
+ 533   2        }
+ 534   1      }
+ 535          /*********************************************************************************************************
+             -***************************************
+ 536          
+ 537          **********************************************************************************************************
+             -*********************************/
+ 538          void led_fan_disp_func(void)
+ 539          {
+ 540   1        if(key_release_manage)
+ 541   1        {
+ 542   2          if(eco_flag_buf){DISP_LED42}
+ 543   2          else if(mode_set==DRY_MODE){DISP_LED42}
+ 544   2          else if(fan_set[mode_set]==0)DISP_LED42
+ 545   2          else if(fan_set[mode_set]==1)DISP_LED3
+ 546   2          else if(fan_set[mode_set]==2){DISP_LED4}
+ 547   2          else if(fan_set[mode_set]==3){DISP_LED7}
+ 548   2        }
+ 549   1        else 
+ 550   1        {
+ 551   2          if(eco_flag){DISP_LED42}
+ 552   2          else if(mode_set==DRY_MODE){DISP_LED42}
+ 553   2          else if(fan_set[mode_set]==0)DISP_LED42
+ 554   2          else if(fan_set[mode_set]==1)DISP_LED3
+ 555   2          else if(fan_set[mode_set]==2){DISP_LED4}
+ 556   2          else if(fan_set[mode_set]==3){DISP_LED7}
+ 557   2        }
+ 558   1      }
+ 559          /*********************************************************************************************************
+             -***************************************
+ 560          
+ 561          **********************************************************************************************************
+             -*********************************/
+ 562          void led_temp_disp_func(void)
+ 563          {
+ 564   1        if(Eeror_Code){return;}
+ 565   1        if((mode_set==COOL_MODE)||(mode_set==HEAT_MODE))
+ 566   1        {
+ 567   2          disp_numner_1(temp_set[mode_set]/10);
+ 568   2          disp_numner_2(temp_set[mode_set]%10);
+ 569   2          DISP_LED8
+ 570   2          DISP_LED9
+ 571   2        }
+ 572   1      
+ 573   1      }
+ 574          
+ 575          /*********************************************************************************************************
+             -***************************************
+ 576          
+ 577          **********************************************************************************************************
+             -*********************************/
+C51 COMPILER V9.60.7.0   USER_LED                                                          11/18/2026 15:43:30 PAGE 11  
+
+ 578          void led_timer_off_disp_func(void)
+ 579          {
+ 580   1        if(on_off_flag)
+ 581   1        {
+ 582   2          if(key_release_manage)
+ 583   2          {
+ 584   3            if(timer_off_data_buf==1)DISP_LED41
+ 585   3            else if(timer_off_data_buf==2)DISP_LED2
+ 586   3            else if(timer_off_data_buf==3)DISP_LED1
+ 587   3          }
+ 588   2          else 
+ 589   2          {
+ 590   3            if(timer_off_data==1)DISP_LED41
+ 591   3            else if(timer_off_data==2)DISP_LED2
+ 592   3            else if(timer_off_data==3)DISP_LED1
+ 593   3          } 
+ 594   2          
+ 595   2        }
+ 596   1      }
+ 597          /*********************************************************************************************************
+             -***************************************
+ 598          
+ 599          **********************************************************************************************************
+             -*********************************/
+ 600          void led_eco_disp_func(void)
+ 601          {
+ 602   1        if(key_release_manage)
+ 603   1        {
+ 604   2          if(eco_flag_buf)
+ 605   2          {
+ 606   3            DISP_LED40
+ 607   3          }
+ 608   2        }
+ 609   1        else
+ 610   1        {
+ 611   2          if(eco_flag)
+ 612   2          {
+ 613   3            if(eco_twinkle)
+ 614   3            {
+ 615   4              if(eco_twinkle%2)DISP_LED40
+ 616   4            }
+ 617   3            else
+ 618   3            {
+ 619   4              DISP_LED40
+ 620   4            }
+ 621   3          }
+ 622   2        }
+ 623   1        
+ 624   1      }
+ 625          /*********************************************************************************************************
+             -***************************************
+ 626          
+ 627          **********************************************************************************************************
+             -*********************************/
+ 628          void led_data_refresh_func(void)
+ 629          {
+ 630   1        unsigned char i;
+ 631   1        for(i=0;i<8;i++)
+ 632   1        {
+ 633   2      //    LED_ARR_Data(i,led_disp_buf[i]);
+ 634   2          disp_data[i] = led_disp_buf[i];
+ 635   2      
+C51 COMPILER V9.60.7.0   USER_LED                                                          11/18/2026 15:43:30 PAGE 12  
+
+ 636   2        }
+ 637   1        
+ 638   1        if(light_set==0)
+ 639   1        {
+ 640   2          Display_1620_Drive(0);//LED行列矩阵COM通道占空比选择(0~7) (x+1)/8
+ 641   2        }
+ 642   1        else if(light_set==1)
+ 643   1        {
+ 644   2          Display_1620_Drive(2);//LED行列矩阵COM通道占空比选择(0~7) (x+1)/8
+ 645   2        }
+ 646   1        else 
+ 647   1        {
+ 648   2          Display_1620_Drive(7);//LED行列矩阵COM通道占空比选择(0~7) (x+1)/8
+ 649   2        }
+ 650   1      
+ 651   1      }
+ 652          /*********************************************************************************************************
+             -***************************************
+ 653          
+ 654          **********************************************************************************************************
+             -*********************************/
+ 655          void disp_numner_1(unsigned char value)
+ 656          {
+ 657   1        switch(value)
+ 658   1        {
+ 659   2          case 0:
+ 660   2            DISP_NUMBER1_0
+ 661   2            break;
+ 662   2         case 1:
+ 663   2            DISP_NUMBER1_1
+ 664   2            break;
+ 665   2         case 2:
+ 666   2            DISP_NUMBER1_2
+ 667   2            break;
+ 668   2         case 3:
+ 669   2            DISP_NUMBER1_3
+ 670   2            break;
+ 671   2         case 4:
+ 672   2            DISP_NUMBER1_4
+ 673   2            break;
+ 674   2         case 5:
+ 675   2            DISP_NUMBER1_5
+ 676   2            break;
+ 677   2         case 6:
+ 678   2            DISP_NUMBER1_6
+ 679   2            break;
+ 680   2         case 7:
+ 681   2            DISP_NUMBER1_7
+ 682   2            break;
+ 683   2         case 8:
+ 684   2            DISP_NUMBER1_8
+ 685   2            break;
+ 686   2         case 9:
+ 687   2            DISP_NUMBER1_9
+ 688   2            break;
+ 689   2         case 10:
+ 690   2            DISP_NUMBER1_A
+ 691   2            break;
+ 692   2         case 11:
+ 693   2            DISP_NUMBER1_B
+ 694   2            break;
+ 695   2         case 12:
+C51 COMPILER V9.60.7.0   USER_LED                                                          11/18/2026 15:43:30 PAGE 13  
+
+ 696   2            DISP_NUMBER1_C
+ 697   2            break;
+ 698   2         case 13:
+ 699   2            DISP_NUMBER1_D
+ 700   2            break;
+ 701   2         case 14:
+ 702   2            DISP_NUMBER1_E
+ 703   2            break;
+ 704   2         case 15:
+ 705   2            DISP_NUMBER1_F
+ 706   2            break;
+ 707   2        }
+ 708   1      }
+ 709          /*********************************************************************************************************
+             -***************************************
+ 710          
+ 711          **********************************************************************************************************
+             -*********************************/
+ 712          void disp_numner_2(unsigned char value)     
+ 713          {     
+ 714   1        switch(value)   
+ 715   1        {   
+ 716   2          case 0: 
+ 717   2            DISP_NUMBER2_0
+ 718   2            break;
+ 719   2         case 1:    
+ 720   2            DISP_NUMBER2_1
+ 721   2            break;
+ 722   2         case 2:    
+ 723   2            DISP_NUMBER2_2
+ 724   2            break;
+ 725   2         case 3:    
+ 726   2            DISP_NUMBER2_3
+ 727   2            break;
+ 728   2         case 4:    
+ 729   2            DISP_NUMBER2_4
+ 730   2            break;
+ 731   2         case 5:    
+ 732   2            DISP_NUMBER2_5
+ 733   2            break;
+ 734   2         case 6:    
+ 735   2            DISP_NUMBER2_6
+ 736   2            break;
+ 737   2         case 7:    
+ 738   2            DISP_NUMBER2_7
+ 739   2            break;
+ 740   2         case 8:    
+ 741   2            DISP_NUMBER2_8
+ 742   2            break;
+ 743   2         case 9:    
+ 744   2            DISP_NUMBER2_9
+ 745   2            break;
+ 746   2         case 10:   
+ 747   2            DISP_NUMBER2_A
+ 748   2            break;
+ 749   2         case 11:   
+ 750   2            DISP_NUMBER2_B
+ 751   2            break;
+ 752   2         case 12:   
+ 753   2            DISP_NUMBER2_C
+ 754   2            break;
+ 755   2         case 13:   
+C51 COMPILER V9.60.7.0   USER_LED                                                          11/18/2026 15:43:30 PAGE 14  
+
+ 756   2            DISP_NUMBER2_D
+ 757   2            break;
+ 758   2         case 14:   
+ 759   2            DISP_NUMBER2_E
+ 760   2            break;
+ 761   2         case 15:   
+ 762   2            DISP_NUMBER2_F
+ 763   2            break;
+ 764   2        }   
+ 765   1      }   
+ 766          
+ 767          /*********************************************************************************************************
+             -***************************************
+ 768          
+ 769          **********************************************************************************************************
+             -*********************************/
+ 770          //void disp_number1_A(void)
+ 771          //{
+ 772          //  DISP_NUMBER2_U
+ 773          //}
+ 774          /*********************************************************************************************************
+             -***************************************
+ 775          
+ 776          **********************************************************************************************************
+             -*********************************/
+ 777          void disp_number2_U(void)
+ 778          {
+ 779   1        DISP_NUMBER2_U
+ 780   1      }
+ 781          /*********************************************************************************************************
+             -***************************************
+ 782          
+ 783          **********************************************************************************************************
+             -*********************************/
+ 784          void disp_number2_F(void)
+ 785          {
+ 786   1        DISP_NUMBER2_F
+ 787   1      }
+ 788          /*********************************************************************************************************
+             -***************************************
+ 789          
+ 790          **********************************************************************************************************
+             -*********************************/
+ 791          void disp_number2_H(void)
+ 792          {
+ 793   1        DISP_NUMBER2_H
+ 794   1      }
+ 795          /*********************************************************************************************************
+             -***************************************
+ 796          
+ 797          **********************************************************************************************************
+             -*********************************/
+ 798          void disp_numner_1and2(unsigned char value)
+ 799          {
+ 800   1        disp_numner_1(value/10);
+ 801   1        disp_numner_2(value%10);
+ 802   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =   3835    ----
+   CONSTANT SIZE    =   ----    ----
+C51 COMPILER V9.60.7.0   USER_LED                                                          11/18/2026 15:43:30 PAGE 15  
+
+   XDATA SIZE       =      8    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =      7       1
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =      1    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

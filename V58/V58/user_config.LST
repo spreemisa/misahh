@@ -1,0 +1,299 @@
+C51 COMPILER V9.60.7.0   USER_CONFIG                                                       11/18/2026 15:43:29 PAGE 1   
+
+
+C51 COMPILER V9.60.7.0, COMPILATION OF MODULE USER_CONFIG
+OBJECT MODULE PLACED IN user_config.OBJ
+COMPILER INVOKED BY: D:\Keil_v5\C51\BIN\C51.EXE user_config.c OPTIMIZE(5,SPEED) BROWSE DEBUG OBJECTEXTEND TABS(2)
+
+line level    source
+
+   1          #include "user_config.h"
+   2          
+   3          //*****************全局变量区***************************************************
+   4          INT32U exKeyValueFlag = 0;    //当前轮按键标志
+   5          INT8U  Timercount = 0;      //定时器计数
+   6          
+   7          bit ms_flag;
+   8          bit key_press_flag;
+   9          
+  10          bit timer_5ms_flag,timer_10ms_flag,timer_100ms_flag,timer_250ms_flag,timer_500ms_flag,timer_1s_flag;
+  11          unsigned int timer_s_count;
+  12          unsigned char timer_h_count;
+  13          unsigned char  light_set;
+  14          
+  15          
+  16           //客户测试模式//
+  17          bit client_test_mode,client_test_mode_in_flag=1;
+  18          unsigned char xdata client_test_key_value,client_test_disp_value,odd_even_flag;
+  19          unsigned char xdata client_test_disp_buf[10];
+  20          unsigned int xdata client_test_key_flag;
+  21          
+  22          unsigned char xdata  Eeror_Class=0,Eeror_Code=0,Eeror_Disp_Flag=0,Eeror_Timer_Refresh=0;
+  23          unsigned char xdata  eco_twinkle=0,fan_mode_twinkle=0,dry_mode_twinkle=0;
+  24          
+  25           //干燥模式//
+  26          bit Dry_Mode_Flag=0;
+  27          bit Write_Flag=0;
+  28          /********************************************************************************
+  29          
+  30          *********************************************************************************/
+  31          void  Sys_Init(void)
+  32          { 
+  33   1        WDTCON  = 0x10;           //1--1 -- 00    开WDT,WDT清0,WDT 524.288ms溢出;烧录时，可Code Option选择ENWDT
+  34   1        //TK对应的IO设置为强推挽输出1
+  35   1        P0CON = 0xFF;
+  36   1        P0PH  = 0xFF; 
+  37   1        P1CON = 0xFF;
+  38   1        P1PH  = 0xFF;
+  39   1        P2CON = 0xFF;
+  40   1        P2PH  = 0xFF;
+  41   1        P5CON = 0xFF;
+  42   1        P5PH  = 0xFF;
+  43   1        P0 = 0x00;
+  44   1        P1 = 0x00;
+  45   1        P2 = 0x00;
+  46   1        P5 = 0x00;  
+  47   1             
+  48   1        EA = 1;           //开总中断
+  49   1      
+  50   1      }
+  51          
+  52          
+  53          /****************************************************************/
+  54          
+  55          /****************************************************************/
+C51 COMPILER V9.60.7.0   USER_CONFIG                                                       11/18/2026 15:43:29 PAGE 2   
+
+  56          void timer_off_func(void)
+  57          {
+  58   1        if(timer_off_data)
+  59   1        {
+  60   2          timer_s_count++;
+  61   2          if(timer_s_count>=3600)
+  62   2      //    if(timer_s_count>=6)
+  63   2          {
+  64   3            timer_s_count = 0;
+  65   3            timer_h_count ++;
+  66   3          }
+  67   2          if(timer_off_data==3)      //8小时定时//
+  68   2          {
+  69   3            if(timer_h_count==4)
+  70   3            {
+  71   4              timer_h_count = 0;
+  72   4              timer_off_data--;
+  73   4            }
+  74   3          }
+  75   2          else       //2和4小时定时//
+  76   2          {
+  77   3            if(timer_h_count==2)
+  78   3            {
+  79   4              timer_h_count = 0;
+  80   4              timer_off_data--;
+  81   4              if(timer_off_data==0)
+  82   4              {
+  83   5                on_off_flag = 0;
+  84   5                eco_flag = 0;
+  85   5                eco_flag_buf = 0;
+  86   5      //          buzz_enable_flag = 1;
+  87   5      //          buzz_type = BUZZ_TYPE_2;
+  88   5                eep_write_delay = 300;
+  89   5              }
+  90   4            }
+  91   3          }
+  92   2        }
+  93   1        else 
+  94   1        {
+  95   2          timer_s_count = 0;
+  96   2          timer_h_count = 0;
+  97   2        }
+  98   1      }
+  99          /****************************************************************/
+ 100          
+ 101          /****************************************************************/
+ 102          void timer_500MS_func(void)
+ 103          {
+ 104   1        
+ 105   1        if(twinkle_1Hz_Flag)twinkle_1Hz_Flag = 0;
+ 106   1        else twinkle_1Hz_Flag = 1;
+ 107   1        
+ 108   1        if(test_delsy_set)
+ 109   1        {
+ 110   2          test_delsy_set--;
+ 111   2          if(test_delsy_set==0)
+ 112   2          {
+ 113   3            test_mode = test_mode_set;
+ 114   3          }
+ 115   2        }
+ 116   1        
+ 117   1        /********************************童锁*******************************************/
+C51 COMPILER V9.60.7.0   USER_CONFIG                                                       11/18/2026 15:43:29 PAGE 3   
+
+ 118   1        
+ 119   1        if(child_lock_delay)
+ 120   1        {
+ 121   2          child_lock_delay--;
+ 122   2          if(child_lock_delay==0)
+ 123   2          {
+ 124   3      //      if(child_lock_flag)
+ 125   3      //      {
+ 126   3      //        if(child_lock_password==child_lock_password_set)
+ 127   3      //        {
+ 128   3      //          child_lock_flag = 0;
+ 129   3      //          buzz_enable_flag = 1;
+ 130   3      //          buzz_type = BUZZ_TYPE_1;
+ 131   3      //        }
+ 132   3      //      }
+ 133   3      //      else 
+ 134   3      //      {
+ 135   3      //        child_lock_flag = 1;
+ 136   3      //        buzz_enable_flag = 1;
+ 137   3      //        buzz_type = BUZZ_TYPE_1;
+ 138   3      //        if(on_off_flag==0)
+ 139   3      //        {
+ 140   3      //          disp_on_off_flag = 0;
+ 141   3      //        }
+ 142   3      //      }
+ 143   3            if(child_lock_mode_flag)
+ 144   3            {
+ 145   4              child_lock_mode_flag = 0;
+ 146   4              Buzz_Type1_Func();
+ 147   4            }
+ 148   3            
+ 149   3          }
+ 150   2        }
+ 151   1      }
+ 152          /****************************************************************/
+ 153          
+ 154          /****************************************************************/
+ 155          void timer_1S_func(void)
+ 156          {
+ 157   1        if(factory_mode_delay)factory_mode_delay--;
+ 158   1      //  if(disp_delay)      //关机状态下，按键延时关显示//
+ 159   1      //  {
+ 160   1      //    disp_delay--;
+ 161   1      //    if(disp_delay==0)
+ 162   1      //    {
+ 163   1      //      if(on_off_flag==0)disp_on_off_flag = 0;
+ 164   1      //    }
+ 165   1      //  }
+ 166   1      
+ 167   1      }
+ 168          
+ 169          /****************************************************************/
+ 170          
+ 171          /****************************************************************/
+ 172          void timer_100ms_func(void)
+ 173          {
+ 174   1        static unsigned int temp_100ms_count=0;
+ 175   1        if(child_lock_twinkle)child_lock_twinkle--;
+ 176   1        if(eco_twinkle)eco_twinkle--;
+ 177   1        if(fan_mode_twinkle)fan_mode_twinkle--;
+ 178   1        if(dry_mode_twinkle)dry_mode_twinkle--;
+ 179   1        
+C51 COMPILER V9.60.7.0   USER_CONFIG                                                       11/18/2026 15:43:29 PAGE 4   
+
+ 180   1        
+ 181   1        
+ 182   1        if(client_test_mode)
+ 183   1        {
+ 184   2            temp_100ms_count++;
+ 185   2            if(temp_100ms_count>=3)
+ 186   2            {
+ 187   3              temp_100ms_count = 0;
+ 188   3              client_test_disp_value++;
+ 189   3              if(client_test_disp_buf[client_test_key_value])client_test_disp_buf[client_test_key_value]--;
+ 190   3            }
+ 191   2        }
+ 192   1      
+ 193   1      }
+ 194          /****************************************************************/
+ 195          
+ 196          /****************************************************************/
+ 197          void timer_func(void)
+ 198          {
+ 199   1        static unsigned int ms_count=0;
+ 200   1        if(ms_flag)
+ 201   1        {
+ 202   2          ms_flag = 0;
+ 203   2          ms_count++;
+ 204   2          timer_5ms_flag = 1;
+ 205   2          if(ms_count>=200)ms_count = 0;
+ 206   2          if((ms_count%2)==0)timer_10ms_flag = 1;
+ 207   2          if((ms_count%20)==0)timer_100ms_flag = 1;
+ 208   2          if((ms_count%50)==0)timer_250ms_flag = 1;
+ 209   2          if((ms_count%100)==0)timer_500ms_flag = 1;
+ 210   2          if((ms_count%200)==0)timer_1s_flag = 1;
+ 211   2        }
+ 212   1      }
+ 213          
+ 214          /****************************************************************/
+ 215          
+ 216          /****************************************************************/
+ 217          void init_data_func(void)
+ 218          {
+ 219   1        on_off_flag = 0;
+ 220   1        mode_set  = COOL_MODE;
+ 221   1        temp_set[COOL_MODE] = 25;
+ 222   1        temp_set[HEAT_MODE] = 25;
+ 223   1        temp_set[FAN_MODE] = 25;
+ 224   1        temp_set[DRY_MODE] = 25;
+ 225   1        
+ 226   1        fan_set[COOL_MODE] = 0;
+ 227   1        fan_set[HEAT_MODE] = 0;
+ 228   1        fan_set[FAN_MODE] = 1;
+ 229   1        fan_set[DRY_MODE] = 0;
+ 230   1      
+ 231   1        eco_flag = 0;
+ 232   1        eco_flag_buf = 0;
+ 233   1        
+ 234   1        timer_off_data = 0;
+ 235   1        timer_off_data_buf = 0;
+ 236   1        out_in_mode_flag = OUTDOOR_MODE;
+ 237   1        child_lock_flag = 0;
+ 238   1        
+ 239   1        test_flag = 0;
+ 240   1        test_mode = 0;
+ 241   1        
+C51 COMPILER V9.60.7.0   USER_CONFIG                                                       11/18/2026 15:43:29 PAGE 5   
+
+ 242   1        factory_mode_flag = 0;
+ 243   1        factory_mode_data = 0;
+ 244   1        factory_mode_delay = 10;
+ 245   1        
+ 246   1        client_test_mode = 0;
+ 247   1        client_test_key_value = 0;
+ 248   1        
+ 249   1        light_set = 2;
+ 250   1        
+ 251   1        RX_0X8001_ADDR_BUF[0] = 0x0000;
+ 252   1        RX_0X8001_ADDR_BUF[1] = 0x0000;
+ 253   1        RX_0X8001_ADDR_BUF[2] = 0x0000;
+ 254   1        RX_0X8001_ADDR_BUF[3] = 0x0000;
+ 255   1        RX_0X8001_ADDR_BUF[4] = 0x0000;
+ 256   1        RX_0X8001_ADDR_BUF[5] = 0x0000;
+ 257   1        RX_0X8001_ADDR_BUF[6] = 0x0000;
+ 258   1        RX_0X8001_ADDR_BUF[7] = 0x0000;
+ 259   1        RX_0X8001_ADDR_BUF[8] = 0x0000;
+ 260   1      }
+ 261          
+ 262          void delay_us(unsigned int value)
+ 263          {
+ 264   1        while(value)
+ 265   1        {
+ 266   2          value--;
+ 267   2        }
+ 268   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    489    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =     22    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =     13    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =     12    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

@@ -1,0 +1,18 @@
+"STARTUP.obj",
+"mian.obj",
+"S_TouchKeyCFG.obj",
+".\lib\SC92F8X8X_SpilledWater_Lib_T1_S_V2.0.0.LIB",
+"user_timer.obj",
+"user_config.obj",
+"user_key.obj",
+"user_buzz.obj",
+"user_eep.obj",
+"IAP_Init.obj",
+"user_led.obj",
+"Uart_Init.obj",
+"user_uart.obj",
+"PWM_Init.obj",
+"app_1620_disp.obj" 
+TO "SC92F8X8X_T1_Demo_Code" 
+RAMSIZE(256) 
+CODE( 0X100 )

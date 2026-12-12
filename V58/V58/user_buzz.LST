@@ -1,0 +1,248 @@
+C51 COMPILER V9.60.7.0   USER_BUZZ                                                         11/18/2026 15:43:29 PAGE 1   
+
+
+C51 COMPILER V9.60.7.0, COMPILATION OF MODULE USER_BUZZ
+OBJECT MODULE PLACED IN user_buzz.OBJ
+COMPILER INVOKED BY: D:\Keil_v5\C51\BIN\C51.EXE user_buzz.c OPTIMIZE(5,SPEED) BROWSE DEBUG OBJECTEXTEND TABS(2)
+
+line level    source
+
+   1          #include "user_config.h"
+   2          
+   3          bit buzz_enable_flag=0,run_flag=0;
+   4          unsigned char buzz_type=0;
+   5          unsigned int buzz_timer_count;
+   6          
+   7          
+   8          
+   9          /**************************************************************************************************
+  10          哔-(0.1秒
+  11          **************************************************************************************************/
+  12          void Buzz_Type1_Func(void)
+  13          {
+  14   1        buzz_type = BUZZ_TYPE_1;
+  15   1        buzz_enable_flag = 1;
+  16   1      }
+  17          void buzz_deal_func(void)
+  18          {
+  19   1        static unsigned char buzz_type_buf=0;
+  20   1        
+  21   1        
+  22   1        if(run_flag==0)
+  23   1        {
+  24   2          if(buzz_enable_flag)
+  25   2          {
+  26   3            buzz_enable_flag = 0;
+  27   3            run_flag = 1;
+  28   3            buzz_type_buf = buzz_type;
+  29   3            buzz_timer_count = 0;
+  30   3          }
+  31   2        }
+  32   1        
+  33   1        if(run_flag)
+  34   1        {
+  35   2          buzz_timer_count++;
+  36   2          switch(buzz_type_buf)
+  37   2          {
+  38   3            case BUZZ_TYPE_1:           //  100MS//
+  39   3              Buzz_Type1_Deal();
+  40   3              break;
+  41   3            case BUZZ_TYPE_2:           //500MS//
+  42   3              Buzz_Type2_Deal();
+  43   3              break;
+  44   3            case BUZZ_TYPE_3:
+  45   3              Buzz_Type3_Deal();
+  46   3              break;
+  47   3            case BUZZ_TYPE_4:
+  48   3              Buzz_Type4_Deal();
+  49   3              break;
+  50   3            case BUZZ_TYPE_5:
+  51   3              Buzz_Type5_Deal();
+  52   3              break;
+  53   3          }
+  54   2        }
+  55   1      
+C51 COMPILER V9.60.7.0   USER_BUZZ                                                         11/18/2026 15:43:29 PAGE 2   
+
+  56   1      }
+  57          /**************************************************************************************************
+  58          哔-(0.1秒
+  59          **************************************************************************************************/
+  60          void Buzz_Type1_Deal(void)
+  61          {
+  62   1      
+  63   1        if(buzz_timer_count==1)
+  64   1        {
+  65   2          PWMCON  = 0X10;   //控制是否输出到IO口
+  66   2          BUZZ_OPEN
+  67   2        }
+  68   1        else if(buzz_timer_count==11)
+  69   1        {
+  70   2          buzz_timer_count = 0;
+  71   2          run_flag = 0;
+  72   2          BUZZ_CLOSE; //PWM2初始化
+  73   2          PWMCON  = 0X00;   //控制是否输出到IO口
+  74   2          P26 = 0;
+  75   2        }
+  76   1      }
+  77          /**************************************************************************************************
+  78          哔—（0.5秒）
+  79          **************************************************************************************************/
+  80          void Buzz_Type2_Deal(void)
+  81          {
+  82   1      
+  83   1        if(buzz_timer_count==1)
+  84   1        {
+  85   2          PWMCON  = 0X10;   //控制是否输出到IO口
+  86   2          BUZZ_OPEN
+  87   2        }
+  88   1        else if(buzz_timer_count==51)
+  89   1        {
+  90   2          buzz_timer_count = 0;
+  91   2          run_flag = 0;
+  92   2          BUZZ_CLOSE; //PWM2初始化
+  93   2          PWMCON  = 0X00;   //控制是否输出到IO口
+  94   2          P26 = 0;
+  95   2        }
+  96   1      }
+  97          /**************************************************************************************************
+  98          哔-（0.075秒）→OFF（0.075秒）→哔-（0.075秒）
+  99          **************************************************************************************************/
+ 100          void Buzz_Type3_Deal(void)
+ 101          {
+ 102   1      
+ 103   1        if(buzz_timer_count==1)
+ 104   1        {
+ 105   2          PWMCON  = 0X10;   //控制是否输出到IO口
+ 106   2          BUZZ_OPEN
+ 107   2        }
+ 108   1        else if(buzz_timer_count==9)
+ 109   1        {
+ 110   2          BUZZ_CLOSE; //PWM2初始化
+ 111   2          PWMCON  = 0X00;   //控制是否输出到IO口
+ 112   2          P26 = 0;
+ 113   2        }
+ 114   1        else if(buzz_timer_count==17)
+ 115   1        {
+ 116   2          PWMCON  = 0X10;   //控制是否输出到IO口
+ 117   2          BUZZ_OPEN
+C51 COMPILER V9.60.7.0   USER_BUZZ                                                         11/18/2026 15:43:29 PAGE 3   
+
+ 118   2        }
+ 119   1        else if(buzz_timer_count==25)
+ 120   1        {
+ 121   2          buzz_timer_count = 0;
+ 122   2          run_flag = 0;
+ 123   2          BUZZ_CLOSE; //PWM2初始化
+ 124   2          PWMCON  = 0X00;   //控制是否输出到IO口
+ 125   2          P26 = 0;
+ 126   2        }
+ 127   1      }
+ 128          
+ 129          /**************************************************************************************************
+ 130          哔-（0.075秒）→OFF（0.075秒）→哔-（0.075秒）
+ 131          **************************************************************************************************/
+ 132          void Buzz_Type4_Deal(void)
+ 133          {
+ 134   1      
+ 135   1        if(buzz_timer_count==1)
+ 136   1        {
+ 137   2          PWMCON  = 0X10;   //控制是否输出到IO口
+ 138   2          BUZZ_OPEN
+ 139   2        }
+ 140   1        else if(buzz_timer_count==9)
+ 141   1        {
+ 142   2          BUZZ_CLOSE; //PWM2初始化
+ 143   2          PWMCON  = 0X00;   //控制是否输出到IO口
+ 144   2          P26 = 0;
+ 145   2        }
+ 146   1        else if(buzz_timer_count==17)
+ 147   1        {
+ 148   2          PWMCON  = 0X10;   //控制是否输出到IO口
+ 149   2          BUZZ_OPEN
+ 150   2        }
+ 151   1        else if(buzz_timer_count==25)
+ 152   1        {
+ 153   2          buzz_timer_count = 0;
+ 154   2          run_flag = 0;
+ 155   2          BUZZ_CLOSE; //PWM2初始化
+ 156   2          PWMCON  = 0X00;   //控制是否输出到IO口
+ 157   2          P26 = 0;
+ 158   2        }
+ 159   1      }
+ 160          
+ 161          /**************************************************************************************************
+ 162          ⑤异常提醒：哔-（0.2秒）→off（0.1s）→哔-（0.2秒）→off（0.1s）→哔-（0.2秒）→off（0.1s）→哔-（0.2秒）
+ 163          **************************************************************************************************/
+ 164          void Buzz_Type5_Deal(void)
+ 165          {
+ 166   1      
+ 167   1        if(buzz_timer_count==1)
+ 168   1        {
+ 169   2          PWMCON  = 0X10;   //控制是否输出到IO口
+ 170   2          BUZZ_OPEN
+ 171   2        }
+ 172   1        else if(buzz_timer_count==21)
+ 173   1        {
+ 174   2          BUZZ_CLOSE; //PWM2初始化
+ 175   2          PWMCON  = 0X00;   //控制是否输出到IO口
+ 176   2          P26 = 0;
+ 177   2        }
+ 178   1        else if(buzz_timer_count==31)
+ 179   1        {
+C51 COMPILER V9.60.7.0   USER_BUZZ                                                         11/18/2026 15:43:29 PAGE 4   
+
+ 180   2          PWMCON  = 0X10;   //控制是否输出到IO口
+ 181   2          BUZZ_OPEN
+ 182   2        }
+ 183   1        else if(buzz_timer_count==51)
+ 184   1        {
+ 185   2          BUZZ_CLOSE; //PWM2初始化
+ 186   2          PWMCON  = 0X00;   //控制是否输出到IO口
+ 187   2          P26 = 0;
+ 188   2        }
+ 189   1        else if(buzz_timer_count==61)
+ 190   1        {
+ 191   2          PWMCON  = 0X10;   //控制是否输出到IO口
+ 192   2          BUZZ_OPEN
+ 193   2        }
+ 194   1        else if(buzz_timer_count==81)
+ 195   1        {
+ 196   2          BUZZ_CLOSE; //PWM2初始化
+ 197   2          PWMCON  = 0X00;   //控制是否输出到IO口
+ 198   2          P26 = 0;
+ 199   2        }
+ 200   1        else if(buzz_timer_count==91)
+ 201   1        {
+ 202   2          PWMCON  = 0X10;   //控制是否输出到IO口
+ 203   2          BUZZ_OPEN
+ 204   2        }
+ 205   1        else if(buzz_timer_count==111)
+ 206   1        {
+ 207   2          BUZZ_CLOSE; //PWM2初始化
+ 208   2          PWMCON  = 0X00;   //控制是否输出到IO口
+ 209   2          P26 = 0;
+ 210   2        }
+ 211   1        else if(buzz_timer_count==120)
+ 212   1        {
+ 213   2          buzz_timer_count = 0;
+ 214   2          run_flag = 0;
+ 215   2          BUZZ_CLOSE; //PWM2初始化
+ 216   2          PWMCON  = 0X00;   //控制是否输出到IO口
+ 217   2          P26 = 0;
+ 218   2        }
+ 219   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    429    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =      4    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =      2    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)
